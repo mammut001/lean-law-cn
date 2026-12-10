@@ -27,7 +27,7 @@
 5. **上位法和下位法**（《立法法》）：599 份文件写明了"根据《X》……制定本……"，认出 946 处依据，
    Lean 证明没有一处依据的位阶比本文件低；18 处依据已经整部废止（排污许可管理条例依据的环境保护法已并入生态环境法典等）；
    88 处上位法后来修改过、下位法引它的条已经挪了或改了；行政法规自己写了拘留天数、没提法律的 3 处，列出来要人判断。
-   连同上面这些，一共 7446 条定理。
+   连同上面这些，一共 7440 条定理。
 6. **和 LawRefBook 语料对照**：这个项目最初用的是 LawRefBook 整理的语料，现在逐份对照它和数据库的版本差异。
 7. **可计算条文**：《劳动合同法》第四十七条（经济补偿）、《民法典》第一千一百二十七条（法定继承顺序）、
    《个人所得税法》的两张税率表（速算扣除数、年终奖单独计税的"临界点"和多发反而少拿的区间），
@@ -48,7 +48,7 @@
 > Law reconstructed by applying its amendments in order, proved to match the database's current text but for one comma;
 > 15 older texts from the NPC website): of 1,621 resolving references that could be compared, 248 are proved to now point
 > at a different article. For 599 documents that name their legal basis ("formulated in accordance with Law X"), the
-> kernel checks that no basis ranks below the document; 18 bases have since been repealed. 7,446 theorems in total, all
+> kernel checks that no basis ranks below the document; 18 bases have since been repealed. 7,440 theorems in total, all
 > using only Lean's standard axioms. Computable provisions (severance pay; intestate succession; the individual income tax
 > brackets and the year-end-bonus "dead zones") come with proved properties and theorems pinning them to the statutory text.
 
@@ -339,7 +339,7 @@ lake build
 证明里不允许用 `sorry`、`native_decide` 或自定义公理，CI（`.github/workflows/lean.yml`）会检查。
 大的检查用 `decide +kernel`，由内核求值；刑法两个版本逐条相同用 `rfl`（两边字面量一字不差，内核直接比对，
 比在内核里拼接、比较全文快得多）。`Audit.lean` 在构建时打印每一条定理用到的公理：
-7446 条全部只用 Lean 自带的 `propext`、`Classical.choice`、`Quot.sound`，或者一条公理都不用。
+7440 条全部只用 Lean 自带的 `propext`、`Classical.choice`、`Quot.sound`，或者一条公理都不用。
 在 GitHub Actions 上从头编译约 15 分钟（Kernel 不变时只重编改过的模块）。
 
 ## 从原始文本重新生成
