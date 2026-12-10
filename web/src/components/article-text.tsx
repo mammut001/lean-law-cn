@@ -48,15 +48,17 @@ function Segment({
     } else {
       const sp = s.span!
       const ext = sp.refs.every((r) => r.external)
+      const bad = sp.refs.some((r) => r.ok === false)
       const on = active ? sp.refs.some(active) : false
       const cls = cn(
         "rounded-[2px] px-0.5 decoration-1 underline-offset-[5px]",
         ext ? "underline decoration-dotted decoration-ink-3" : "underline decoration-ink-2",
+        bad && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-wavy",
         on && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-2",
-        onRef && !ext && "cursor-pointer hover:bg-paper-2",
+        onRef && !ext && !bad && "cursor-pointer hover:bg-paper-2",
       )
       out.push(
-        onRef && !ext ? (
+        onRef && !ext && !bad ? (
           <button
             type="button"
             key={`r${s.st}`}
@@ -67,7 +69,13 @@ function Segment({
             {piece}
           </button>
         ) : (
-          <span key={`r${s.st}`} className={cls} title={ext ? "引用其他法律" : sp.refs.map(describeTarget).join("；")}>
+          <span
+            key={`r${s.st}`}
+            className={cls}
+            title={
+              ext ? "引用其他法律" : (bad ? "目标不存在：" : "") + sp.refs.map(describeTarget).join("；")
+            }
+          >
             {piece}
           </span>
         ),
@@ -82,15 +90,16 @@ function Segment({
 export function describeTarget(r: ArticleRef): string {
   const t = r.target
   const c = (n?: number) => int2cn(n ?? 0)
+  const art = `第${c(t.a)}条${t.s ? `之${c(t.s)}` : ""}`
   switch (t.kind) {
     case "article":
-      return `第${c(t.a)}条`
+      return art
     case "para":
-      return `第${c(t.a)}条第${c(t.p)}款`
+      return t.p ? `${art}第${c(t.p)}款` : `${art}第一款的前一款`
     case "item":
-      return `第${c(t.a)}条第${c(t.p)}款第${c(t.i)}项`
+      return `${art}第${c(t.p)}款第${c(t.i)}项`
     case "itemOfArticle":
-      return `第${c(t.a)}条第${c(t.i)}项`
+      return `${art}第${c(t.i)}项`
     case "articleRange":
       return `第${c(t.a)}条至第${c(t.b)}条`
     case "book":

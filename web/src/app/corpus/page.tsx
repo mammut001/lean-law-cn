@@ -14,7 +14,8 @@ export default function CorpusPage() {
       <h1 className="font-serif text-[2rem] font-bold text-ink">全语料</h1>
       <p className="mt-2 max-w-[42rem] text-ink-2">
         国家法律法规数据库里标为有效或尚未生效的国家层面文件，{summary.sources.official_retrieved} 下载，共 {fmt(summary.corpus.documents)} 份。
-        修正案、修改决定之类在改写别的文件，不参加本文件内部的引用检查；不分条的文件只参加废止法律的扫描。
+        每一份在 Lean 里都有自己的模块，点标题读全文。修正案、修改决定之类在改写别的文件，不参加本文件内部的引用检查；
+        不分条的文件在 Lean 里只有全文，另外参加废止法律的扫描。
       </p>
       <div className="mt-8 overflow-x-auto">
         <table className="w-full min-w-[40rem] text-sm">

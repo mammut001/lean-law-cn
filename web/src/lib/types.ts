@@ -19,6 +19,8 @@ export type ArticleRef = {
   external: boolean
   target: Target
   span: [number, number] | null
+  /** 内部引用能否找到目标（全语料文件才有；民法典、劳动合同法的引用全都找得到） */
+  ok?: boolean
 }
 
 export type Para = { t: string; items: string[] }
@@ -40,6 +42,26 @@ export type TreeNode = { title: string; range: [number, number]; children: TreeN
 export type Law = {
   title: string
   version: { title: string; published: string; effective: string; status: string; detail_url: string; sha256: string }
+  tree: TreeNode[]
+  articles: Article[]
+}
+
+/** 条文页的一份文件（web/public/data/docs/<编号>.json） */
+export type DocJson = {
+  id: string
+  title: string
+  group: string
+  category: string
+  issuer: string
+  published: string
+  effective: string
+  status: string
+  /** 是否检查了引用（修正、授权、批准类文件和不分条的文件不检查） */
+  checked: boolean
+  tables: number
+  preamble: string[]
+  appendix: string[]
+  lean: { ns: string; file: string | null; dir: string | null; theorems: string[] }
   tree: TreeNode[]
   articles: Article[]
 }

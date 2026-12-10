@@ -193,14 +193,14 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
         ref_faults.append({"id": e.bbbs, "doc": e.title, "group": e.group, "published": e.published,
                            "article": _article_brief(art), "p": r.from_para, "i": r.from_item,
                            "st": r.start, "en": r.end, "text": r.text, "target": as_dict(r)["target"],
-                           "shape": d.shapes.get((r.target.a, r.target.s))})
+                           "shape": d.shapes.get((r.target.a, r.target.s)), "lean": web["lean_docs"][e.bbbs]["ns"]})
     struct = []
     for e, f in web["struct_faults"]:
         nums = [cn2int(x) if not x.isdigit() else int(x) for x in re.findall(r"第(\d+)条", f)]
         d = web.get("struct_docs", {}).get(e.bbbs)
         before = [_article_brief(a) for a in (d.articles if d else []) for n in nums if a.num == n - 1 and not a.suffix]
         struct.append({"id": e.bbbs, "doc": e.title, "group": e.group, "published": e.published, "problem": f,
-                       "missing": nums, "before": before})
+                       "missing": nums, "before": before, "lean": web["lean_docs"][e.bbbs]["ns"]})
     anomalies = [{"id": e.bbbs, "doc": e.title, "group": e.group, "published": e.published, "where": w,
                   "kind": k, "context": c} for e, w, k, c in web["anomalies"]]
     hits = [{"law": h.law, "repealedOn": h.repealed_on, "repealedBy": h.repealed_by, "doc": h.doc, "group": h.level,

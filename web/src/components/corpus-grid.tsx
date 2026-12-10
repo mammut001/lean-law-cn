@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useMemo, useState } from "react"
 import type { GridRow } from "@/lib/types"
 import { GROUP_ORDER, GROUP_SHORT, flkDetail, fmt } from "@/lib/site"
@@ -62,13 +63,16 @@ export function CorpusGrid({ rows }: { rows: GridRow[] }) {
                 {GROUP_SHORT[sel[0]] ?? sel[0]}，{sel[2]} 公布
                 {sel[3] === 1 && <span className="ml-2 text-zhu">查出问题</span>}
                 {sel[4] === 1 && <span className="ml-2 text-zhu">引用已废止的法律</span>}
+                <Link className="ml-3 text-ink underline underline-offset-4" href={`/explore?doc=${sel[5]}`}>
+                  读全文
+                </Link>
                 <a
                   className="ml-3 text-ink underline underline-offset-4"
                   href={flkDetail(sel[1], sel[5])}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  在数据库中打开
+                  数据库原文
                 </a>
               </p>
             </>

@@ -2,218 +2,391 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import type { Article, ArticleRef, Law, TreeNode } from "@/lib/types"
+import type { Article, ArticleRef, CorpusDoc, DocJson, TreeNode } from "@/lib/types"
 import { ArticleText, describeTarget } from "@/components/article-text"
 import { Input } from "@/components/ui/input"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { cn2int, leanFile } from "@/lib/site"
+import { Seal } from "@/components/seal"
+import { cn2int, flkDetail, leanFile } from "@/lib/site"
 import { cn } from "@/lib/utils"
+import { DocPicker } from "./doc-picker"
 
-const LAWS = {
-  cc: { file: "/data/civil-code.json", name: "民法典", dir: "LeanLawCn/CivilCode/Text" },
-  lcl: { file: "/data/labor-contract-law.json", name: "劳动合同法", dir: "LeanLawCn/LaborContractLaw/Text" },
-} as const
-type LawKey = keyof typeof LAWS
+export const CIVIL_CODE = "ff808081729d1efe01729d50b5c500bf"
+export const LABOR_CONTRACT_LAW = "2c909fdd678bf17901678bf74d7106b3"
+const START: Record<string, string> = { [CIVIL_CODE]: "1127", [LABOR_CONTRACT_LAW]: "47" }
 
 type Incoming = { from: Article; ref: ArticleRef }
 
-/** 目录树里"最小的一层"：有条文、没有下级的节点（章或节） */
-function leaves(nodes: TreeNode[], out: TreeNode[] = []): TreeNode[] {
-  for (const n of nodes) {
-    if (n.children.length) leaves(n.children, out)
-    else out.push(n)
+/** 条在网址和列表里的键："120"，或者"之一"写成 "120-1" */
+const keyOf = (n: number, s = 0) => (s ? `${n}-${s}` : String(n))
+const artKey = (a: Article) => keyOf(a.n, a.s)
+
+/** 引用指向哪一条（整编、整章、条的范围取第一条） */
+function targetKey(r: ArticleRef): string | null {
+  if (r.external || r.ok === false || !r.span) return null
+  const t = r.target
+  if (t.kind === "article" || t.kind === "para" || t.kind === "item" || t.kind === "itemOfArticle") return keyOf(t.a, t.s)
+  return keyOf(r.span[0])
+}
+
+/** "1127"、"第一千一百二十七条"、"第一百二十条之一"、"120-1" */
+function parseQuery(q: string): string | null {
+  const t = q.trim().replace(/^第/, "").replace(/条$/, "")
+  const m = t.match(/^([\d零〇一二两三四五六七八九十百千]+)(?:条?(?:之|-)([\d零〇一二两三四五六七八九十]+))?$/)
+  if (!m) return null
+  const num = (x: string) => (/^\d+$/.test(x) ? Number(x) : cn2int(x))
+  return keyOf(num(m[1]), m[2] ? num(m[2]) : 0)
+}
+
+/** 连续、所在章节相同的条为一组：中间那一栏一次显示一组 */
+function runs(articles: Article[]): Article[][] {
+  const out: Article[][] = []
+  let prev = ""
+  for (const a of articles) {
+    const p = a.path.join("/")
+    if (!out.length || p !== prev) out.push([])
+    out[out.length - 1].push(a)
+    prev = p
   }
   return out
 }
 
-function parseQuery(q: string): number | null {
-  const t = q.trim().replace(/^第|条$/g, "")
-  if (/^\d+$/.test(t)) return Number(t)
-  if (/^[零〇一二两三四五六七八九十百千]+$/.test(t)) return cn2int(t)
-  return null
+const THEOREM_TEXT: [RegExp, string][] = [
+  [/^skeleton_from_text$/, "骨架就是从全文数出来的"],
+  [/^numbering$/, "条号连续"],
+  [/^missing$/, "缺的条号确实不在"],
+  [/_unresolved$/, "每处引用都找得到目标"],
+  [/^faults_none$/, "标红的引用确实找不到目标"],
+  [/_quoted$/, "引用文字都出自原文"],
+]
+
+function theoremGroups(names: string[]) {
+  const out: { text: string; names: string[] }[] = []
+  for (const n of names) {
+    const text = THEOREM_TEXT.find(([re]) => re.test(n))?.[1] ?? n
+    const g = out.find((x) => x.text === text)
+    if (g) g.names.push(n)
+    else out.push({ text, names: [n] })
+  }
+  return out
 }
 
 export function LawBrowser() {
   const sp = useSearchParams()
   const router = useRouter()
-  const lawKey: LawKey = sp.get("law") === "lcl" ? "lcl" : "cc"
-  const selected = Number(sp.get("a") || (lawKey === "cc" ? 1127 : 47))
-  const [laws, setLaws] = useState<Partial<Record<LawKey, Law>>>({})
+  const docId = sp.get("doc") ?? (sp.get("law") === "lcl" ? LABOR_CONTRACT_LAW : CIVIL_CODE)
+  const [docs, setDocs] = useState<Record<string, DocJson | "missing">>({})
+  const [index, setIndex] = useState<CorpusDoc[] | null>(null)
   const [query, setQuery] = useState("")
-  const law = laws[lawKey]
+  const loaded = docs[docId]
+  const doc = loaded && loaded !== "missing" ? loaded : null
 
   useEffect(() => {
-    if (laws[lawKey]) return
-    fetch(LAWS[lawKey].file)
+    fetch("/data/corpus.json")
       .then((r) => r.json())
-      .then((d: Law) => setLaws((x) => ({ ...x, [lawKey]: d })))
-  }, [lawKey, laws])
+      .then(setIndex)
+  }, [])
+  useEffect(() => {
+    if (docs[docId]) return
+    fetch(`/data/docs/${docId}.json`)
+      .then((r) => (r.ok ? r.json() : "missing"))
+      .then((d: DocJson | "missing") => setDocs((x) => ({ ...x, [docId]: d })))
+  }, [docId, docs])
 
-  const go = (key: LawKey, n: number) => router.replace(`/explore?law=${key}&a=${n}`, { scroll: false })
+  const go = (id: string, key?: string) =>
+    router.replace(`/explore?doc=${id}${key ? `&a=${key}` : ""}`, { scroll: false })
 
-  const byNum = useMemo(() => new Map(law?.articles.map((a) => [a.n, a]) ?? []), [law])
+  const byKey = useMemo(() => new Map(doc?.articles.map((a) => [artKey(a), a]) ?? []), [doc])
+  const firstOf = useMemo(() => {
+    const m = new Map<number, Article>()
+    for (const a of doc?.articles ?? []) if (!m.has(a.n)) m.set(a.n, a)
+    return m
+  }, [doc])
   const incoming = useMemo(() => {
-    const m = new Map<number, Incoming[]>()
-    for (const a of law?.articles ?? []) {
+    const m = new Map<string, Incoming[]>()
+    for (const a of doc?.articles ?? []) {
       for (const r of a.refs) {
-        if (r.external || !r.span) continue
+        if (r.external || r.ok === false || !r.span) continue
         const [lo, hi] = r.span
         if (hi - lo > 20) continue // 整编、整章的引用不逐条挂
-        for (let n = lo; n <= hi; n++) {
-          if (n === a.n) continue
-          const list = m.get(n) ?? []
-          if (!list.some((x) => x.from.n === a.n && x.ref.text === r.text)) list.push({ from: a, ref: r })
-          m.set(n, list)
+        const single = lo === hi && ["article", "para", "item", "itemOfArticle"].includes(r.target.kind)
+        for (const b of doc!.articles) {
+          if (b.n < lo || b.n > hi || b === a) continue
+          if (single && b.s !== (r.target.s ?? 0)) continue
+          const k = artKey(b)
+          const list = m.get(k) ?? []
+          if (!list.some((x) => x.from === a && x.ref.text === r.text)) list.push({ from: a, ref: r })
+          m.set(k, list)
         }
       }
     }
     return m
-  }, [law])
+  }, [doc])
 
-  const groups = useMemo(() => (law ? leaves(law.tree) : []), [law])
-  const current = byNum.get(selected) ?? law?.articles[0]
-  const group = groups.find((g) => current && g.range[0] <= current.n && current.n <= g.range[1])
+  const groups = useMemo(() => (doc ? runs(doc.articles) : []), [doc])
+  const wanted = sp.get("a") ?? START[docId]
+  const current = (wanted && byKey.get(wanted)) || doc?.articles[0]
+  const groupIdx = groups.findIndex((g) => current && g.includes(current))
   const searchHits = useMemo(() => {
     const q = query.trim()
-    if (!law || !q || parseQuery(q) !== null) return null
-    return law.articles.filter((a) => a.paras.some((p) => p.t.includes(q) || p.items.some((i) => i.includes(q)))).slice(0, 60)
-  }, [law, query])
-  const shown = searchHits ?? (group ? law!.articles.filter((a) => a.n >= group.range[0] && a.n <= group.range[1]) : [])
+    if (!doc || !q || parseQuery(q) !== null) return null
+    return doc.articles.filter((a) => a.paras.some((p) => p.t.includes(q) || p.items.some((i) => i.includes(q)))).slice(0, 60)
+  }, [doc, query])
+  const shown = searchHits ?? groups[groupIdx] ?? []
 
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const el = listRef.current?.querySelector(`[data-n="${current?.n}"]`)
+    if (!current) return
+    const el = listRef.current?.querySelector(`[data-k="${artKey(current)}"]`)
     el?.scrollIntoView({ block: "nearest", behavior: "smooth" })
-  }, [current?.n, law])
+  }, [current, doc])
+
+  const pick = (n: number) => {
+    const a = firstOf.get(n)
+    if (a) go(docId, artKey(a))
+  }
+  const leanPath = (a: Article) => doc?.lean.file ?? `${doc?.lean.dir}/${a.module}.lean`
+  const faults = doc?.articles.reduce((k, a) => k + a.refs.filter((r) => r.ok === false).length, 0) ?? 0
 
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <Tabs value={lawKey} onValueChange={(v) => go(v as LawKey, v === "cc" ? 1127 : 47)}>
-          <TabsList>
-            <TabsTrigger value="cc">民法典</TabsTrigger>
-            <TabsTrigger value="lcl">劳动合同法</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <form
-          className="flex min-w-[16rem] flex-1 gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const n = parseQuery(query)
-            if (n && byNum.has(n)) {
-              go(lawKey, n)
-              setQuery("")
-            }
-          }}
-        >
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="输入条号（1127、第一千一百二十七条）或原文中的词"
-            aria-label="查找条文"
-            className="max-w-md"
-          />
-        </form>
-        {law && (
-          <a href={law.version.detail_url} target="_blank" rel="noreferrer" className="text-sm text-ink-2 underline underline-offset-4">
-            {law.version.title}，{law.version.published}，数据库原文
-          </a>
+    <div className="mt-6 space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <DocPicker docs={index} current={docId} onPick={(id) => go(id)} />
+        {doc && doc.articles.length > 0 && (
+          <form
+            className="flex min-w-[14rem] flex-1"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const k = parseQuery(query)
+              if (k && byKey.has(k)) {
+                go(docId, k)
+                setQuery("")
+              }
+            }}
+          >
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="条号（47、第四十七条）或原文中的词"
+              aria-label="在这份文件里查找"
+              className="h-10 max-w-sm"
+            />
+          </form>
         )}
       </div>
 
-      {!law ? (
-        <p className="text-ink-3">正在载入{LAWS[lawKey].name}全文……</p>
+      {loaded === "missing" ? (
+        <p className="text-ink-2">没有编号为 {docId} 的文件。用上面的框按标题找一份。</p>
+      ) : !doc ? (
+        <p className="text-ink-3">正在载入全文……</p>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)_17rem]">
-          <nav aria-label="目录" className="hidden lg:block">
-            <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2 text-sm">
-              <Tree nodes={law.tree} current={current?.n} onPick={(n) => go(lawKey, n)} />
+        <>
+          <DocHeader doc={doc} faults={faults} />
+          {doc.articles.length === 0 ? (
+            <div className="max-w-[46rem] space-y-6">
+              <Plain lines={doc.preamble} />
+              {doc.appendix.length > 0 && <Plain title="附件" lines={doc.appendix} />}
             </div>
-          </nav>
-
-          <div ref={listRef} className="min-w-0 space-y-6">
-            <p className="text-sm text-ink-3">
-              {searchHits
-                ? `含“${query.trim()}”的条文：${searchHits.length === 60 ? "前 60 条" : `${searchHits.length} 条`}`
-                : group?.title}
-            </p>
-            {shown.map((a) => (
-              <div
-                key={a.n}
-                data-n={a.n}
-                className={cn(
-                  "scroll-mt-6 rounded-[3px] px-3 py-2 transition-colors",
-                  a.n === current?.n ? "bg-paper-2 shadow-[inset_3px_0_0_var(--ink)]" : "hover:bg-paper-2/60",
-                )}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest("button")) return
-                  go(lawKey, a.n)
-                }}
-              >
-                <ArticleText
-                  label={a.label}
-                  paras={a.paras}
-                  refs={a.refs}
-                  mark={searchHits ? findMark(a, query.trim()) : null}
-                  onRef={(r) => r.span && go(lawKey, r.span[0])}
-                />
-              </div>
-            ))}
-          </div>
-
-          {current && (
-            <aside className="space-y-6 text-sm lg:sticky lg:top-4 lg:self-start">
-              <div className="space-y-1">
-                <p className="font-serif text-lg text-ink">{current.label}</p>
-                <p className="text-ink-3">{current.path.join("　")}</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-ink-2">在 Lean 里叫</p>
-                <code className="block font-mono text-[0.8125rem] break-all text-ink">{current.lean}</code>
-                <a
-                  className="text-ink underline underline-offset-4"
-                  href={leanFile(`${LAWS[lawKey].dir}/${current.module}.lean`)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  看源文件
-                </a>
-              </div>
-              <RefList
-                title="这一条引用了"
-                empty="没有引用本法其他条款"
-                items={current.refs
-                  .filter((r) => !r.external)
-                  .map((r) => ({ key: `${r.p}-${r.i}-${r.st}-${r.target.kind}-${r.target.a}-${r.target.p}-${r.target.i}`, text: r.text, to: describeTarget(r), n: r.span?.[0] }))}
-                onGo={(n) => go(lawKey, n)}
-              />
-              <RefList
-                title="被这些条引用"
-                empty="本法没有其他条款引用它"
-                items={(incoming.get(current.n) ?? []).map(({ from, ref }) => ({
-                  key: `${from.n}-${ref.st}-${ref.text}`,
-                  text: ref.text,
-                  to: from.label,
-                  n: from.n,
-                }))}
-                onGo={(n) => go(lawKey, n)}
-              />
-              {current.refs.some((r) => r.external) && (
-                <div className="space-y-1">
-                  <p className="text-ink-2">引用其他法律</p>
-                  <ul className="space-y-1 text-ink-3">
-                    {current.refs
-                      .filter((r) => r.external)
-                      .map((r, i) => (
-                        <li key={i}>{r.text}</li>
-                      ))}
-                  </ul>
-                </div>
+          ) : (
+            <div
+              className={cn(
+                "grid gap-8",
+                doc.tree.length ? "lg:grid-cols-[15rem_minmax(0,1fr)_17rem]" : "lg:grid-cols-[minmax(0,1fr)_17rem]",
               )}
-            </aside>
+            >
+              {doc.tree.length > 0 && (
+                <nav aria-label="目录" className="hidden lg:block">
+                  <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2 text-sm">
+                    <Tree nodes={doc.tree} current={current?.n} onPick={pick} />
+                  </div>
+                </nav>
+              )}
+
+              <div ref={listRef} className="min-w-0 space-y-6">
+                {!searchHits && groupIdx === 0 && doc.preamble.length > 0 && <Plain lines={doc.preamble} />}
+                <p className="text-sm text-ink-3">
+                  {searchHits
+                    ? `含“${query.trim()}”的条文：${searchHits.length === 60 ? "前 60 条" : `${searchHits.length} 条`}`
+                    : (current?.path.at(-1) ?? "")}
+                </p>
+                {shown.map((a) => (
+                  <div
+                    key={artKey(a)}
+                    data-k={artKey(a)}
+                    className={cn(
+                      "scroll-mt-6 rounded-[3px] px-3 py-2 transition-colors",
+                      a === current ? "bg-paper-2 shadow-[inset_3px_0_0_var(--ink)]" : "hover:bg-paper-2/60",
+                    )}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) return
+                      go(docId, artKey(a))
+                    }}
+                  >
+                    <ArticleText
+                      label={a.label}
+                      paras={a.paras}
+                      refs={a.refs}
+                      mark={searchHits ? findMark(a, query.trim()) : null}
+                      onRef={(r) => {
+                        const k = targetKey(r)
+                        if (k && byKey.has(k)) go(docId, k)
+                        else if (r.span) pick(r.span[0])
+                      }}
+                    />
+                  </div>
+                ))}
+                {!searchHits && groups.length > 1 && (
+                  <div className="flex justify-between gap-4 border-t border-rule pt-4 text-sm">
+                    {groupIdx > 0 ? (
+                      <button type="button" className="text-ink underline underline-offset-4" onClick={() => go(docId, artKey(groups[groupIdx - 1][0]))}>
+                        上一部分
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    {groupIdx < groups.length - 1 && (
+                      <button type="button" className="text-ink underline underline-offset-4" onClick={() => go(docId, artKey(groups[groupIdx + 1][0]))}>
+                        下一部分：{groups[groupIdx + 1][0].path.at(-1) ?? groups[groupIdx + 1][0].label}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {!searchHits && groupIdx === groups.length - 1 && doc.appendix.length > 0 && (
+                  <Plain title="附件" lines={doc.appendix} />
+                )}
+              </div>
+
+              {current && (
+                <aside className="space-y-6 text-sm lg:sticky lg:top-4 lg:self-start">
+                  <div className="space-y-1">
+                    <p className="font-serif text-lg text-ink">{current.label}</p>
+                    <p className="text-ink-3">{current.path.join("　")}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-ink-2">在 Lean 里叫</p>
+                    <code className="block font-mono text-[0.8125rem] break-all text-ink">{current.lean}</code>
+                    <a className="text-ink underline underline-offset-4" href={leanFile(leanPath(current))} target="_blank" rel="noreferrer">
+                      看源文件
+                    </a>
+                  </div>
+                  {doc.checked && (
+                    <>
+                      <RefList
+                        title="这一条引用了"
+                        empty="没有引用本文件其他条款"
+                        items={current.refs
+                          .filter((r) => !r.external)
+                          .map((r) => ({
+                            key: `${r.p}-${r.i}-${r.st}-${r.target.kind}-${r.target.a}-${r.target.p}-${r.target.i}`,
+                            text: r.text,
+                            to: (r.ok === false ? "找不到：" : "") + describeTarget(r),
+                            k: targetKey(r),
+                            bad: r.ok === false,
+                          }))}
+                        onGo={(k) => go(docId, k)}
+                      />
+                      <RefList
+                        title="被这些条引用"
+                        empty="本文件没有其他条款引用它"
+                        items={(incoming.get(artKey(current)) ?? []).map(({ from, ref }) => ({
+                          key: `${artKey(from)}-${ref.st}-${ref.text}`,
+                          text: ref.text,
+                          to: from.label,
+                          k: artKey(from),
+                        }))}
+                        onGo={(k) => go(docId, k)}
+                      />
+                    </>
+                  )}
+                  {current.refs.some((r) => r.external) && (
+                    <div className="space-y-1">
+                      <p className="text-ink-2">引用其他法律</p>
+                      <ul className="space-y-1 text-ink-3">
+                        {current.refs
+                          .filter((r) => r.external)
+                          .map((r, i) => (
+                            <li key={i}>{r.text}</li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+                </aside>
+              )}
+            </div>
           )}
-        </div>
+        </>
       )}
+    </div>
+  )
+}
+
+/** 文件的出处、时效和 Lean 里证明了什么 */
+function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
+  const thm = theoremGroups(doc.lean.theorems)
+  const file = doc.lean.file ?? (doc.lean.dir ? doc.lean.dir.replace(/\/Text$/, "") : null)
+  const eff = doc.effective ? `${doc.effective} 施行` : "数据库未标注施行日期"
+  return (
+    <div className="space-y-3 border-b border-rule pb-5">
+      <p className="text-[0.9375rem] text-ink-2">
+        {doc.group === doc.category ? doc.group : `${doc.group}（${doc.category}）`}，{doc.issuer}，{doc.published} 公布，{eff}，
+        {doc.status}。
+        <a className="ml-2 text-ink underline underline-offset-4" href={flkDetail(doc.title, doc.id)} target="_blank" rel="noreferrer">
+          数据库原文
+        </a>
+        {file && (
+          <a
+            className="ml-3 text-ink underline underline-offset-4"
+            href={doc.lean.file ? leanFile(file) : `${leanFile(file).replace("/blob/", "/tree/")}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lean 模块 {doc.lean.ns}
+          </a>
+        )}
+      </p>
+      {thm.length > 0 ? (
+        <div className="flex items-start gap-3">
+          <Seal size={36} className="mt-0.5" />
+          <div className="text-[0.9375rem] text-ink">
+            <p className="text-ink-2">Lean 内核已证明：</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1">
+              {thm.map((g) => (
+                <li key={g.text} title={g.names.join("、")}>
+                  {g.text}
+                  {g.names.length > 1 && <span className="ml-1 text-ink-3 tabular-nums">（{g.names.length} 条定理）</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : (
+        <p className="text-[0.9375rem] text-ink-3">这份文件不分条，Lean 里只有全文，没有定理。</p>
+      )}
+      {doc.articles.length > 0 && !doc.checked && (
+        <p className="text-[0.9375rem] text-ink-3">
+          这是修正、修改或者授权、批准一类的文件，条文里的“第X条”说的是被修改的法律，所以不检查引用。
+        </p>
+      )}
+      {faults > 0 && (
+        <p className="text-[0.9375rem] text-zhu-2">
+          有 {faults} 处引用在本文件里找不到目标，原文中用红色波浪线标出。
+        </p>
+      )}
+      {doc.tables > 0 && <p className="text-sm text-ink-3">原文有 {doc.tables} 个表格，这里没有收入，请看数据库原文。</p>}
+    </div>
+  )
+}
+
+function Plain({ title, lines }: { title?: string; lines: string[] }) {
+  return (
+    <div className="space-y-2">
+      {title && <p className="font-serif text-lg text-ink">{title}</p>}
+      <div className="law space-y-1">
+        {lines.map((t, i) => (
+          <p key={i} className="indent-[2em] whitespace-pre-line">
+            {t}
+          </p>
+        ))}
+      </div>
     </div>
   )
 }
@@ -239,8 +412,8 @@ function RefList({
 }: {
   title: string
   empty: string
-  items: { key: string; text: string; to: string; n?: number }[]
-  onGo: (n: number) => void
+  items: { key: string; text: string; to: string; k: string | null; bad?: boolean }[]
+  onGo: (k: string) => void
 }) {
   return (
     <div className="space-y-1.5">
@@ -251,9 +424,12 @@ function RefList({
             <li key={it.key}>
               <button
                 type="button"
-                disabled={!it.n}
-                onClick={() => it.n && onGo(it.n)}
-                className="text-left text-ink underline decoration-ink-3 underline-offset-4 hover:decoration-ink disabled:no-underline"
+                disabled={!it.k}
+                onClick={() => it.k && onGo(it.k)}
+                className={cn(
+                  "text-left underline underline-offset-4 disabled:no-underline",
+                  it.bad ? "text-zhu-2" : "text-ink decoration-ink-3 hover:decoration-ink",
+                )}
               >
                 {it.to}
               </button>
@@ -298,4 +474,3 @@ function Tree({ nodes, current, onPick, depth = 0 }: { nodes: TreeNode[]; curren
     </ul>
   )
 }
-

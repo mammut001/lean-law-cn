@@ -121,9 +121,12 @@ export default function Home() {
         title={`现行的国家层面文件，一共 ${fmt(corpus.documents)} 份`}
         lede={
           <p>
-            宪法、法律、行政法规、司法解释……数据库里标为有效或尚未生效的文件，全部下载下来，用同一套程序检查。
-            其中 {fmt(corpus.checked_documents)} 份有条文、不是在修改别的法律，共 {fmt(corpus.internal_references)} 处内部引用，
-            只有 {corpus.reference_faults} 处找不到目标。
+            宪法、法律、行政法规、司法解释……数据库里标为有效或尚未生效的文件，全部下载下来，每一份写成一个 Lean 模块，
+            一共 {fmt(lean.corpus.total)} 条定理。其中 {fmt(corpus.checked_documents)} 份有条文、不是在修改别的法律，
+            共 {fmt(corpus.internal_references)} 处内部引用，内核证明只有 {corpus.reference_faults} 处找不到目标，其余全都找得到。
+            <Link href="/explore" className="ml-1 text-ink underline underline-offset-4">
+              逐份翻看全文
+            </Link>
           </p>
         }
       >
@@ -154,11 +157,11 @@ export default function Home() {
             <Finding
               doc={gap.doc}
               meta={`${gap.group}，${gap.published} 公布`}
-              basis={<Basis kind="mechanical" />}
+              basis={<Seal size={46} />}
               note={
                 <>
                   数据库 Word 文本里，第一条后面这一段前面没有“第二条”，条号从第一条直接跳到第三条。
-                  这份文件在数据库里没有公报原版可以对照，多半是排版时漏掉了条号。
+                  Lean 定理证明这份文件的骨架里没有第二条。它在数据库里没有公报原版可以对照，多半是排版时漏掉了条号。
                 </>
               }
             >
@@ -275,8 +278,9 @@ export default function Home() {
             <Seal size={52} />
             <h3 className="font-sans font-semibold text-ink">Lean 证明</h3>
             <p className="text-[0.9375rem] text-ink-2">
-              内核按文本结构检查过的定理：民法典和劳动合同法的 190 处引用都存在、都出自原文；条号连续；
-              外国籍船舶航行长江水域管理规定第七条的“前款”找不到；经济补偿和继承顺序的性质。
+              内核按文本结构检查过的定理，一共 {fmt(lean.theorems.length + lean.corpus.total)} 条：全语料每份文件的骨架都从全文数出来，
+              条号连续或者缺了哪几条，{fmt(corpus.internal_references)}
+              处内部引用能不能找到目标、引用文字是不是原文；经济补偿和继承顺序的性质。
             </p>
           </div>
           <div className="space-y-3">
@@ -285,8 +289,8 @@ export default function Home() {
             </div>
             <h3 className="font-sans font-semibold text-ink">程序发现</h3>
             <p className="text-[0.9375rem] text-ink-2">
-              Python 程序得出、没写成定理的：全语料 {fmt(corpus.internal_references)} 处引用的检查、缺条号、排版问题、
-              现行文件引用已废止的法律。
+              Python 程序得出、没写成定理的：从 Word 里认出条、款、项和引用；排版问题和笔误；现行文件引用已废止的法律；
+              和 LawRefBook 的对照。
             </p>
           </div>
           <div className="space-y-3">

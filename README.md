@@ -10,21 +10,25 @@
 1. **民法典和劳动合同法全文结构化**：民法典 1260 条、劳动合同法 98 条，每条是一个 Lean 值。
    两部法律的全部内部引用（民法典 152 处、劳动合同法 38 处）都写成数据，Lean 内核检查两件事：
    引用的目标都存在；引用的文字确实是出处那一款（或项）原文中的一片。
-2. **全语料检查**：数据库里现行的国家层面文件 1713 份（宪法、法律、法律解释、有关决定、行政法规、
-   监察法规、司法解释），用同一套抽取器检查其中 1246 份的 9168 处内部引用和条号，
-   并扫描现行文件里对整部废止的法律的引用。
+2. **全语料写进 Lean**：数据库里现行的国家层面文件 1713 份（宪法、法律、法律解释、有关决定、行政法规、
+   监察法规、司法解释），每份一个 Lean 模块，里面是官方全文和 `doc : Doc`。有条文的 1255 份另有骨架和定理：
+   骨架就是从全文数出来的，条号连续（或者缺了哪几条）；其中 1246 份检查内部引用，9168 处里内核证明
+   只有 1 处找不到目标，其余全都找得到、引用文字都出自原文。连同民法典、劳动合同法和可计算条文，一共 4508 条定理。
+   另外扫描现行文件里对整部废止的法律的引用（这一项是程序发现，没写成定理）。
 3. **和 LawRefBook 语料对照**：这个项目最初用的是 LawRefBook 整理的语料，现在逐份对照它和数据库的版本差异。
 4. **两个可计算条文**：《劳动合同法》第四十七条（经济补偿）和《民法典》第一千一百二十七条（法定继承顺序），
    给出定义和证明过的性质，并用定理把模型和条文原文绑在一起。
 
 交互网站在 [`web/`](web/)：民法典引用弧线图、全语料方块图、废止法律时间线、经济补偿计算器、法定继承顺序、
-条文浏览器和全部发现。用 Next.js 和 shadcn/ui 做成，部署到 Vercel 时把 Root Directory 设为 `web`。
+全部 1713 份文件的条文浏览器和全部发现。用 Next.js 和 shadcn/ui 做成，部署到 Vercel 时把 Root Directory 设为 `web`。
 
 > **English summary.** Chinese law in Lean 4, built from the official Word files of the National Database of Laws and
 > Regulations (flk.npc.gov.cn, downloaded 2026-12-10). The full Civil Code (1,260 articles) and the Labor Contract Law
 > (98 articles) are encoded as Lean values; every internal cross-reference (152 + 38) is kernel-checked both to resolve
-> and to be quoted verbatim from its source paragraph. The same extractor checks 9,168 internal references in 1,246 of the
-> 1,713 national-level documents currently in force, and scans them for citations of wholly repealed laws. Two computable
+> and to be quoted verbatim from its source paragraph. All 1,713 national-level documents currently in force get a Lean
+> module each (full text, skeleton, references); the kernel checks 9,168 internal references in 1,246 of them and proves
+> that exactly one does not resolve. 4,508 theorems in total, all using only Lean's standard axioms. The documents are
+> also scanned for citations of wholly repealed laws. Two computable
 > provisions (severance pay; order of intestate succession) come with proved properties and theorems pinning them to the
 > statutory text.
 
@@ -36,8 +40,8 @@
 | 民法典内部引用 | 152 处 | 全部能找到（`refs…_unresolved`），引用文字全部出自原文（`refs…_quoted`） |
 | 劳动合同法（2012 年修正） | 98 条 / 152 款 / 80 项 | 同上 |
 | 劳动合同法内部引用 | 38 处 | 同上 |
-| 全语料：现行的国家层面文件 | 1713 份，有条文的 1255 份共 56946 条 | 1 份缺条号，见下 |
-| 全语料内部引用 | 1246 份文件 9168 处 | 1 处找不到目标（法律文本本身的问题），见下 |
+| 全语料：现行的国家层面文件 | 1713 份，每份一个 Lean 模块；有条文的 1255 份共 56946 条 | 1253 份骨架与全文一致（`skeleton_from_text`），1251 份条号连续（`numbering`），1 份缺条号（`missing`），见下 |
+| 全语料内部引用 | 1246 份文件 9168 处 | 1 处找不到目标（`faults_none`，法律文本本身的问题），其余全部能找到（`refs_unresolved`）；引用文字都出自原文（`refs_quoted`、`faults_quoted`） |
 | 现行文件引用整部废止的法律 | 48 份 | 3 份是过渡性规定；42 份公布在所引法律废止之前、之后没有清理；3 份所引法律的废止日期查不到，见下 |
 | 官方 Word 文本的排版问题 | 6 份司法解释，31 处 | 30 处条号后缺空格或空格错位，生成时改正并逐处记录；1 处漏了"条"字 |
 | 没能抽取的引用写法 | 197 处 | 列在 `results/corpus_unextracted.csv` |
@@ -67,8 +71,8 @@
 
 | 文件 | 位置 | 原文 | 判断 |
 |---|---|---|---|
-| 外国籍船舶航行长江水域管理规定（行政法规，2019 年第四次修订） | 第七条第（三）项 | "前款所报时间如有变化，应当随时报告。" | **法律文本本身的问题。**第七条只有一款，"前款"写在这一款的第（三）项里，指的应是前两项。写成了定理（`LeanLawCn/Corpus/RefFaults.lean`）：按官方文本，这个引用找不到 |
-| 最高人民法院关于审理生态环境民事公益诉讼案件适用法律若干问题的解释（2026-08-05） | 第一条与第三条之间 | "依照法律、法规的规定，在设区的市级以上人民政府民政部门登记的社会团体……" | 数据库 Word 文本里这一段前面没有"第二条"字样，条号从第一条跳到第三条。这份文件在数据库里没有公报原版可以对照，多半是 Word 文本排版时漏了条号 |
+| 外国籍船舶航行长江水域管理规定（行政法规，2019 年第四次修订） | 第七条第（三）项 | "前款所报时间如有变化，应当随时报告。" | **法律文本本身的问题。**第七条只有一款，"前款"写在这一款的第（三）项里，指的应是前两项。写成了定理（`LeanLawCn/Corpus/AdministrativeRegulation/D_ff8080816f3cbb3c016f40eaa60f0b03.lean` 的 `faults_none`）：按官方文本，这个引用找不到 |
+| 最高人民法院关于审理生态环境民事公益诉讼案件适用法律若干问题的解释（2026-08-05） | 第一条与第三条之间 | "依照法律、法规的规定，在设区的市级以上人民政府民政部门登记的社会团体……" | 数据库 Word 文本里这一段前面没有"第二条"字样，条号从第一条跳到第三条（`LeanLawCn/Corpus/JudicialInterpretation/D_ff808181a0bc9b0a01a0cd86739c573a.lean` 的 `missing`）。这份文件在数据库里没有公报原版可以对照，多半是 Word 文本排版时漏了条号 |
 
 以前在 LawRefBook 语料里发现的另外三处问题，官方文本里都没有：农民专业合作社法的"笫五十四条"、
 刑事诉讼法的"第一百二十八 条"是语料录入错误；计算机信息网络国际联网管理暂行规定实施办法不在数据库里。
@@ -143,12 +147,13 @@
 和 [lean-us-law](https://github.com/lexifina/lean-us-law) 一样，把发现分成三类：
 
 - **证明的**：Lean 内核按文本结构检查过的定理。例如"民法典每一处内部引用都指向存在的条、款、项、编、章、节"，
-  "每一处引用的文字都是出处原文中的一片"，"第七条只有一款，所以'前款'不存在"。
-- **机械的**：Python 脚本得出、没写成定理的。例如引用已废止法律的扫描、条号缺失、排版问题。
+  "每一处引用的文字都是出处原文中的一片"，"第七条只有一款，所以'前款'不存在"，"这份司法解释的骨架里没有第二条"。
+- **机械的**：Python 脚本得出、没写成定理的。例如从 Word 里认出条、款、项和引用，引用已废止法律的扫描，排版问题。
 - **阅读的**：人读出来的判断。例如"指的应是前两项""多半是 Word 文本排版时漏了条号"。这些判断从不标为"证明的"。
 
 证明只针对**文本的结构**：一处引用能不能找到目标，不涉及它在法律上用得对不对，更不涉及法律解释。
-生成器不过滤任何引用：哪怕只有一处找不到目标，`…_unresolved` 定理就编译不过。
+生成器不过滤任何引用：民法典、劳动合同法哪怕只有一处找不到目标，`…_unresolved` 定理就编译不过；
+全语料每份文件的内部引用分成找得到的 `refs` 和找不到的 `faults` 两组，各有定理，分错一处也编译不过。
 
 款和项的文字在 Lean 里按引用位置切成若干片，连起来就是原文；`…_quoted` 定理检查每处引用的文字就是其中一片，
 所以"引用确实出自这段原文"不再只靠 Python 抽取器保证。
@@ -166,7 +171,9 @@ LeanLawCn/
   CivilCode/Skeleton.lean         生成：各条编号和形状、编章节；定理：条号连续、骨架与全文一致
   CivilCode/Refs.lean             生成：152 处引用；定理：每编的引用都能找到、都出自原文
   LaborContractLaw/…              生成：劳动合同法，结构同上
-  Corpus/RefFaults.lean           生成：全语料中找不到目标的引用；定理：它们确实找不到
+  Corpus/<类别>/D_<编号>.lean      生成：全语料其余 1711 份，每份一个模块（编号是数据库的 bbbs）：全文、骨架、引用；
+                                  定理：骨架与全文一致、条号连续或缺哪几条、引用找得到（或确实找不到）、都出自原文
+  Corpus.lean                     生成：导入上面全部模块
   Computable/Severance.lean       手写：劳动合同法第四十七条，经济补偿
   Computable/Succession.lean      手写：民法典第一千一百二十七条、第一千一百二十九条，法定继承顺序
 Audit.lean                        生成：打印每一条定理用到的公理
@@ -195,7 +202,9 @@ lake build
 ```
 
 证明里不允许用 `sorry`、`native_decide` 或自定义公理，CI（`.github/workflows/lean.yml`）会检查。
-大的检查用 `decide +kernel`，由内核求值。`Audit.lean` 在构建时打印每一条定理用到的公理。
+大的检查用 `decide +kernel`，由内核求值。`Audit.lean` 在构建时打印每一条定理用到的公理：
+4508 条里 2511 条一条公理都不用，其余只用 Lean 自带的 `propext`、`Classical.choice`、`Quot.sound`。
+全部编译在 GitHub Actions 上约 5 分钟。
 
 ## 从原始文本重新生成
 
@@ -226,7 +235,6 @@ python3 -I tools/build.py --flk data/flk --lawrefbook data/laws
 
 ## 下一步
 
-- 把全语料（不只是有问题的文件）都生成 Lean 骨架和引用定理
 - 法律之间的引用（"依照《刑法》第X条"）：检查被引法律中确有该条
 - 上位法、下位法的层级检查（《立法法》）
 - 更多可计算条文：个人所得税综合所得税率表、年终奖单独计税的"临界点"

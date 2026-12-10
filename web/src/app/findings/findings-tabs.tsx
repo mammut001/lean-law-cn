@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import type { BriefArticle, Citation, RepealedLaw } from "@/lib/types"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -9,9 +10,10 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { ArticleText } from "@/components/article-text"
 import { Seal } from "@/components/seal"
-import { Basis } from "@/components/section"
 
 type RefFault = {
+  id: string
+  lean: string
   doc: string
   group: string
   published: string
@@ -22,7 +24,7 @@ type RefFault = {
   en: number
   text: string
 }
-type StructFault = { doc: string; group: string; published: string; problem: string }
+type StructFault = { id: string; lean: string; doc: string; group: string; published: string; problem: string }
 type Anomaly = { doc: string; group: string; published: string; where: string; kind: string; context: string }
 type LrbText = { law: string; article: string | number; para: string | number; item: string | number; lrb: string; official: string; diff: string }
 
@@ -74,8 +76,11 @@ export function FindingsTabs({
             <div className="flex items-start gap-3 lg:pt-9">
               <Seal size={46} />
               <p className="text-[0.9375rem] text-ink-2">
-                “{f.text}”指向的款在官方文本中不存在。Lean 定理 <code className="font-mono text-[0.8125rem]">doc{i}_faults</code>{" "}
-                证明了这一点（LeanLawCn/Corpus/RefFaults.lean）。
+                “{f.text}”指向的款在官方文本中不存在。Lean 定理{" "}
+                <code className="font-mono text-[0.8125rem] break-all">{f.lean}.faults_none</code> 证明了这一点。
+                <Link className="ml-1 text-ink underline underline-offset-4" href={`/explore?doc=${f.id}&a=${f.article.n}`}>
+                  在条文页看
+                </Link>
               </p>
             </div>
           </article>
@@ -85,7 +90,18 @@ export function FindingsTabs({
       <TabsContent value="structure" className="pt-6">
         <SimpleTable
           head={["文件", "类别", "公布日期", "问题", "依据"]}
-          rows={structureFaults.map((f) => [f.doc, f.group, f.published, f.problem, <Basis key="b" kind="mechanical" />])}
+          rows={structureFaults.map((f) => [
+            <Link key="d" className="text-ink underline underline-offset-4" href={`/explore?doc=${f.id}`}>
+              {f.doc}
+            </Link>,
+            f.group,
+            f.published,
+            f.problem,
+            <span key="b" className="inline-flex items-center gap-2" title={`${f.lean}.missing`}>
+              <Seal size={26} />
+              <code className="font-mono text-xs">missing</code>
+            </span>,
+          ])}
         />
       </TabsContent>
 

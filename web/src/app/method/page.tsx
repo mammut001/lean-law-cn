@@ -1,12 +1,21 @@
 import type { Metadata } from "next"
 import lean from "@/data/lean-sources.json"
-import summary from "@/data/summary.json"
 import { LeanCode, pickDecls } from "@/components/lean-code"
 import { Seal } from "@/components/seal"
 import { Basis } from "@/components/section"
-import { REPO, leanFile } from "@/lib/site"
+import { REPO, fmt, leanFile } from "@/lib/site"
 
 export const metadata: Metadata = { title: "方法" }
+
+const CORPUS_KINDS: [string, string][] = [
+  ["skeleton_from_text", "骨架就是从全文数出来的"],
+  ["numbering", "条号连续"],
+  ["missing", "缺的条号确实不在"],
+  ["refs_unresolved", "每处引用都找得到目标"],
+  ["refs_quoted", "引用文字都出自原文"],
+  ["faults_none", "找不到目标的引用确实找不到"],
+  ["faults_quoted", "这些引用的文字也出自原文"],
+]
 
 const H2 = ({ children }: { children: React.ReactNode }) => (
   <h2 className="font-serif text-[1.5rem] font-bold text-ink">{children}</h2>
@@ -37,8 +46,9 @@ export default function MethodPage() {
             <Seal size={48} />
             <h3 className="font-semibold text-ink">Lean 证明</h3>
             <p className="text-[0.9375rem] text-ink-2">
-              内核按文本结构检查过的定理。生成器不过滤任何引用：哪怕只有一处找不到目标，对应的 <code className="font-mono text-[0.8125rem]">…_unresolved</code>{" "}
-              定理就编译不过。
+              内核按文本结构检查过的定理。生成器不过滤任何引用：每份文件的内部引用分成找得到的{" "}
+              <code className="font-mono text-[0.8125rem]">refs</code> 和找不到的 <code className="font-mono text-[0.8125rem]">faults</code>{" "}
+              两组，各有定理，分错一处就编译不过。
             </p>
           </div>
           <div className="space-y-2">
@@ -47,7 +57,7 @@ export default function MethodPage() {
             </div>
             <h3 className="font-semibold text-ink">程序发现</h3>
             <p className="text-[0.9375rem] text-ink-2">
-              Python 程序得出、没写成定理的：全语料 {summary.corpus.internal_references} 处引用的检查、缺条号、排版问题、对已废止法律的引用。
+              Python 程序得出、没写成定理的：从 Word 里认出条、款、项和引用；排版问题和笔误；现行文件引用已废止的法律；和 LawRefBook 的对照。
             </p>
           </div>
           <div className="space-y-2">
@@ -87,7 +97,31 @@ export default function MethodPage() {
       </section>
 
       <section className="space-y-6">
-        <H2>全部 {thms.length} 条定理</H2>
+        <H2>全部 {fmt(thms.length + lean.corpus.total)} 条定理</H2>
+        <div className="max-w-[42rem] space-y-3">
+          <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
+            全语料除民法典、劳动合同法以外的 {fmt(lean.corpus.modules)} 份文件，每份一个模块，在{" "}
+            <a className="underline underline-offset-4" href={leanFile("LeanLawCn/Corpus")}>
+              LeanLawCn/Corpus
+            </a>{" "}
+            下按类别分目录，模块名是数据库里的编号。每个模块里有全文和{" "}
+            <code className="font-mono text-[0.8125rem]">doc : Doc</code>，有条文的另有这些定理，一共 {fmt(lean.corpus.total)} 条：
+          </p>
+          <table className="w-full text-[0.9375rem]">
+            <tbody>
+              {CORPUS_KINDS.filter(([k]) => k in lean.corpus.byKind).map(([k, text]) => (
+                <tr key={k} className="border-b border-rule">
+                  <td className="py-1.5 pr-4 font-mono text-[0.8125rem] text-ink">{k}</td>
+                  <td className="py-1.5 pr-4 text-ink-2">{text}</td>
+                  <td className="py-1.5 text-right text-ink tabular-nums">
+                    {fmt(lean.corpus.byKind[k as keyof typeof lean.corpus.byKind] ?? 0)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-[0.9375rem] text-ink-2">民法典、劳动合同法按编拆得更细，另外还有两个手写的可计算模块：</p>
+        </div>
         <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
           {[...byModule.entries()].map(([mod, names]) => (
             <div key={mod} className="space-y-1">

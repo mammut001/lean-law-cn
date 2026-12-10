@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { GROUP_ORDER, GROUP_SHORT, flkDetail } from "@/lib/site"
+import Link from "next/link"
+import { GROUP_ORDER, GROUP_SHORT } from "@/lib/site"
 
 const PAGE = 50
 const FLAGS = {
@@ -92,9 +93,9 @@ export function CorpusTable() {
             {rows.slice(page * PAGE, page * PAGE + PAGE).map((d) => (
               <TableRow key={d.id}>
                 <TableCell className="min-w-[18rem] whitespace-normal">
-                  <a href={flkDetail(d.title, d.id)} target="_blank" rel="noreferrer" className="text-ink hover:underline underline-offset-4">
+                  <Link href={`/explore?doc=${d.id}`} className="text-ink underline-offset-4 hover:underline">
                     {d.title}
-                  </a>
+                  </Link>
                 </TableCell>
                 <TableCell className="text-ink-2">{GROUP_SHORT[d.group] ?? d.group}</TableCell>
                 <TableCell className="tabular-nums text-ink-2">{d.published}</TableCell>
