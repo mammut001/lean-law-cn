@@ -6,6 +6,7 @@ import type { Citation, RepealedLaw } from "@/lib/types"
 import summary from "@/data/summary.json"
 import type { CrossMissing } from "./cross-tab"
 import type { VersionMoved, VersionSummary } from "./versions-tab"
+import type { HierarchyData } from "./hierarchy-tab"
 import { FindingsTabs } from "./findings-tabs"
 
 export const metadata: Metadata = { title: "发现" }
@@ -29,6 +30,8 @@ export default function FindingsPage() {
         crossSummary={summary.cross_law}
         versionMoved={findings.versionMoved as VersionMoved[]}
         versionSummary={summary.cross_law_versions as unknown as VersionSummary}
+        hierarchy={findings.hierarchy as HierarchyData}
+        hierarchySummary={summary.hierarchy}
       />
     </div>
   )

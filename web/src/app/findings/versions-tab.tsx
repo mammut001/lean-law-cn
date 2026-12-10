@@ -46,7 +46,10 @@ export function VersionsTab({ items, summary: s }: { items: VersionMoved[]; summ
       <div className="max-w-[46rem] space-y-3 text-[0.9375rem] leading-[1.85] text-ink-2">
         <p>
           现行文本里找得到的引用中，有 {fmt(okNewer)} 处的被引法律是在引用方公布之后才修订施行的。条号还在，说的未必还是原来那一条。
-          这里拿引用方公布时施行的版本（数据库里标为“已修改”的旧版本，{s.old_versions} 份）逐条对照。
+          这里拿引用方公布时施行的版本逐条对照，一共 {s.old_versions} 份：数据库里标为“已修改”的旧版本{" "}
+          {s.old_versions - s.npc_versions - s.criminal_versions} 份；数据库没有的，刑法由数据库 2009 年的文本依次用上各次修正案推出{" "}
+          {s.criminal_versions} 版（推到 2021 年的那一版，和数据库现行文本逐条比，Lean 证明只差第一百九十条一个逗号），
+          其余 {s.npc_versions} 份取自中国人大网（常委会公报、法律文献等栏目）。
         </p>
         <p>
           能对照的 {fmt(okCompared)} 处：<span className="text-zhu-2">{ok.moved} 处当时引的那一条，原文一字不差挪到了别的条号</span>
@@ -55,7 +58,7 @@ export function VersionsTab({ items, summary: s }: { items: VersionMoved[]; summ
           处同一条改过（其中 {s.revised_target_same} 处被引的那一款、项本身没变）。
         </p>
         <p className="text-ink-3">
-          没法对照的：数据库里没有引用方公布时施行的版本 {fmt(ok.no_old)} 处（数据库收的旧版本有限，刑法的修正案也不是单独的版本）；
+          没法对照的：引用方公布时施行的版本，数据库里没有、中国人大网上也还没找到的 {fmt(ok.no_old)} 处；
           引用方公布时被引法律的现行版本已经公布、只是还没施行 {fmt(ok.published_before)} 处，按引的就是现行版本算；
           “第N条至第M条”{ok.range} 处，不逐条对照。
         </p>

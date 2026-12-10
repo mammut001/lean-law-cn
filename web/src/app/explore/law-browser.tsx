@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import type { Article, ArticleRef, CorpusDoc, DocJson, TreeNode } from "@/lib/types"
+import type { BasisMention, Article, ArticleRef, CorpusDoc, DocJson, TreeNode } from "@/lib/types"
 import { ArticleText, VERSION_BAD, describeCross, describeTarget, describeVersion } from "@/components/article-text"
 import { Input } from "@/components/ui/input"
 import { Seal } from "@/components/seal"
@@ -368,6 +368,55 @@ export function LawBrowser() {
   )
 }
 
+const RANK_NAME: Record<string, string> = {
+  宪法: "宪法",
+  法律: "法律",
+  法律解释: "法律解释",
+  修正案: "法律",
+  有关法律问题和重大问题的决定: "全国人大及其常委会的决定",
+  行政法规: "行政法规",
+  监察法规: "监察法规",
+  司法解释: "司法解释",
+}
+
+/** 制定依据：认出的上位法，废止、不在数据库里、后来又修改过的都标出来 */
+function BasisLine({ basis }: { basis: BasisMention[] }) {
+  return (
+    <p className="text-[0.9375rem] text-ink-2">
+      制定依据：
+      {basis.map((b, i) => (
+        <span key={i}>
+          {i > 0 && "；"}
+          {b.doc ? (
+            <Link href={`/explore?doc=${b.doc}`} className="text-ink underline underline-offset-4">
+              {b.name}
+            </Link>
+          ) : (
+            b.name
+          )}
+          {b.status === "repealed" ? (
+            <span className="text-zhu-2">（已经整部废止）</span>
+          ) : b.status === "unknown" ? (
+            <span className="text-ink-3">（不在数据库里）</span>
+          ) : (
+            <span className="text-ink-3">
+              （{RANK_NAME[b.group ?? ""] ?? b.group}
+              {b.status === "same" ? "，与本文件同一位阶" : b.status === "lower" ? "，位阶比本文件低" : ""}
+              {b.stale && `，现行版本 ${b.published} 公布，在本文件之后`}）
+            </span>
+          )}
+          {b.stale && b.changed > 0 && (
+            <span className="text-zhu-2">
+              本文件引它的条按版本对照过 {b.compared} 处，{b.changed} 处在现行版本里已经挪了或改了
+            </span>
+          )}
+        </span>
+      ))}
+      。
+    </p>
+  )
+}
+
 /** 文件的出处、时效和 Lean 里证明了什么 */
 function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
   const thm = theoremGroups([
@@ -425,6 +474,7 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
           )}
         </p>
       )}
+      {doc.basis && doc.basis.length > 0 && <BasisLine basis={doc.basis} />}
       {thm.length > 0 ? (
         <div className="flex items-start gap-3">
           <Seal size={36} className="mt-0.5" />

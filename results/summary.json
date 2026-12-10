@@ -203,6 +203,8 @@
     "references": 2293,
     "compared_documents": 213,
     "old_versions": 65,
+    "npc_versions": 15,
+    "criminal_versions": 13,
     "same": 810,
     "cosmetic": 4,
     "revised": 252,
@@ -241,5 +243,19 @@
       "published_before": 0
     },
     "revised_target_same": 60
+  },
+  "hierarchy": {
+    "higher": 889,
+    "same": 33,
+    "lower": 0,
+    "repealed": 18,
+    "unknown": 6,
+    "full": 735,
+    "stale": 353,
+    "stale_changed": 88,
+    "unnamed": 9,
+    "documents": 599,
+    "detentions": 6,
+    "detentions_own": 3
   }
 }

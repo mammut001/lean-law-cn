@@ -47,6 +47,7 @@ from cnlaw.parse import Article  # noqa: E402
 from cnlaw.repealed import citation_re, scan, date_repeals, short_name  # noqa: E402
 from cnlaw.flk_corpus import load_docs, Entry  # noqa: E402
 from cnlaw.npc import load_npc  # noqa: E402
+from cnlaw.hierarchy import find_bases, find_detentions  # noqa: E402
 from export_web import export_web, law_json  # noqa: E402
 from cnlaw.refs import Ref, as_dict, art_id, set_known_laws  # noqa: E402
 from cnlaw.crossrefs import Library, XRef, aliases, mentioned_laws, resolve as resolve_cross  # noqa: E402
@@ -820,7 +821,8 @@ def gen_versions(docs, hist, flk: Path) -> dict:
         if e.status == "由修正案推出":
             note = (f"不是数据库里的文件：由数据库 2009 年的刑法文本，依次用上{('、'.join(off.steps) or '（没有修改）')}推出，"
                     f"{e.effective} 起施行的文本。推法见 tools/cnlaw/amend.py。")
-        split = [r for r in cur_refs if (r.from_article, r.from_suffix) not in crim_diff] if ob == v2021 else None
+        keep = crim_diff if ob == v2021 else crim_a12 if ob == v2024 else None
+        split = [r for r in cur_refs if (r.from_article, r.from_suffix) not in keep] if keep is not None else None
         thms = emit_doc(e, off, d, None, mod, split, note)
         history_ns[ob] = f"LeanLawCn.{mod}"
         h_imports.append(f"import LeanLawCn.{mod}  -- {comment(e.title)}（{e.published} 公布，已修改）")
@@ -907,34 +909,41 @@ def gen_versions(docs, hist, flk: Path) -> dict:
         v_imports.append(f"import LeanLawCn.{mod}  -- {comment(citing.title)}（{citing.published}）")
         WEB.setdefault("version_modules", {})[b] = {"ns": f"LeanLawCn.{mod}", "theorems": thms}
 
-    # 推出来的 2021 年刑法与数据库现行文本逐条对照
+    # 推出来的 2021 年、2024 年刑法与数据库现行文本逐条对照。逐条比全文太慢（内核里拼字符串），
+    # 两边相同的条，生成时切片也相同，用 rfl：两边的字面量一字不差，内核直接比对字面量。
     cur_ns = f"LeanLawCn.{corpus_ns(cur_crim)}"
-    h21 = history_ns[v2021]
-    excl = " && ".join(f"a.id != {art_id(*k)}" for k in crim_diff) or "true"
-    h24 = history_ns[v2024]
+    h21, h24 = history_ns[v2021], history_ns[v2024]
+    cur_arts = WEB["lean_refs"][cur_crim.bbbs][0].articles
     lines = [HEADER, f"import {h21}", f"import {h24}", f"import {cur_ns}", "", "namespace LeanLawCn.History.CriminalLaw\n",
              "/-! # 推出来的刑法和数据库现行文本\n\n数据库里的刑法只有 2009 年版本（1997 年文本加上 2009 年决定改的用词，"
              "没有并入修正案）和现行版本。由 2009 年版本依次用上 1998 年的决定、刑法修正案（一）至（十一）和 2009 年的决定，"
-             f"推出 2021 年 3 月 1 日起施行的文本（`{h21}`），与数据库现行文本（`{cur_ns}`）逐条对照。 -/\n",
-             "/-- 一条的条号和各款各项（切片相同才相等）。 -/\n"
-             "def shape (a : Article) : ArtId × List (List String × List (List String)) :=\n"
-             "  (a.id, a.paras.map (fun p => (p.pieces, p.items)))\n",
-             f"/-- 除了{'、'.join(f'第{k[0]}条' for k in crim_diff) or '（没有例外）'}，推出来的每一条都与数据库现行文本一字不差。 -/\n"
-             f"theorem same_as_current : ({h21}.articles.filter (fun a => {excl})).map shape =\n"
-             f"    ({cur_ns}.articles.filter (fun a => {excl})).map shape := by decide +kernel\n"]
-    thms = ["same_as_current", "amendment12"]
-    a12 = [art_id(*k) for k in crim_a12]
-    lines.append("/-- 两个版本逐条对照（条的顺序相同时），条号或全文不同的条。 -/\n"
-                 "def diffIds (old new : List Article) : List ArtId :=\n"
-                 "  ((old.zip new).filter (fun p => p.1.id != p.2.id || p.1.full != p.2.full)).map (·.1.id)\n")
-    lines.append(f"/-- 再用上刑法修正案（十二），2024 年 3 月 1 日起施行的文本（`{h24}`）和数据库现行文本比，"
-                 f"不同的是这几条：除了第190条，都是修正案（十二）改的。数据库的现行文本没有并入修正案（十二）。 -/\n"
-                 f"theorem amendment12 : diffIds {cur_ns}.articles {h24}.articles = [{', '.join(a12)}] := by decide +kernel\n")
-    for k in crim_diff:
-        lines.append(f"/-- 第{k[0]}条：推出来的和数据库现行文本不同。 -/\n"
-                     f"theorem differs_{k[0]} : changedText {h21}.articles {cur_ns}.articles {art_id(*k)} = true"
-                     " := by decide +kernel\n")
-        thms.append(f"differs_{k[0]}")
+             f"推出 2021 年 3 月 1 日起施行的文本（`{h21}`），再用上修正案（十二）推出 2024 年 3 月 1 日起施行的文本"
+             f"（`{h24}`），都与数据库现行文本（`{cur_ns}`）逐条对照。\n\n"
+             "条号逐个比；相同的条，各款（连同切片、各项）用 `rfl` 证明相等；不同的条用 `changedText` 证明全文不同。 -/\n"]
+    thms = []
+
+    def compare(tag: str, other: str, diff: list, what: str) -> None:
+        lines.append(f"/-- {what}：条号和数据库现行文本一一对应。 -/\n"
+                     f"theorem ids{tag} : {other}.articles.map (·.id) = {cur_ns}.articles.map (·.id) := by decide +kernel\n")
+        thms.append(f"ids{tag}")
+        same = [a for a in cur_arts if (a.num, a.suffix) not in diff]
+        for k in range(0, len(same), 50):
+            part = same[k:k + 50]
+            lhs = ", ".join(f"{other}.{lean_name(a)}.paras" for a in part)
+            rhs = ", ".join(f"{cur_ns}.{lean_name(a)}.paras" for a in part)
+            lines.append(f"/-- {what}：第{part[0].num}条至第{part[-1].num}条（除了{'、'.join(f'第{x[0]}条' for x in diff)}）"
+                         f"与数据库现行文本一字不差。 -/\n"
+                         f"theorem same{tag}_{k // 50} :\n    [{lhs}] =\n    [{rhs}] := rfl\n")
+            thms.append(f"same{tag}_{k // 50}")
+        for x in diff:
+            lines.append(f"/-- {what}：第{x[0]}条与数据库现行文本不同。 -/\n"
+                         f"theorem differs{tag}_{x[0]} : changedText {other}.articles {cur_ns}.articles {art_id(*x)} = true"
+                         " := by decide +kernel\n")
+            thms.append(f"differs{tag}_{x[0]}")
+
+    compare("21", h21, crim_diff, "推出来的 2021 年文本")
+    compare("24", h24, crim_a12, "再用上修正案（十二）的 2024 年文本（除第一百九十条外，不同的都是修正案（十二）改的条；"
+            "数据库的现行文本没有并入修正案（十二））")
     lines.append("end LeanLawCn.History.CriminalLaw\n")
     write(ROOT / "LeanLawCn" / "History" / "CriminalLaw.lean", "\n".join(lines))
     THEOREMS.extend(f"LeanLawCn.History.CriminalLaw.{t}" for t in thms)
@@ -949,6 +958,8 @@ def gen_versions(docs, hist, flk: Path) -> dict:
     allr = [(entry[b], x, o, m) for b, rs in results.items() for x, o, m in rs]
     st = Counter(m.status for _, _, _, m in allr)
     stats = {"references": len(allr), "compared_documents": len(v_imports), "old_versions": len(used),
+             "npc_versions": sum(u.startswith("npc_") for u in used),
+             "criminal_versions": sum(u.startswith("xingfa") for u in used),
              **{k: st.get(k, 0) for k in VERSION_STATUS},
              "ok": {k: sum(1 for _, x, _, m in allr if x.status == "ok" and m.status == k) for k in VERSION_STATUS},
              "missing": {k: sum(1 for _, x, _, m in allr if x.status == "missing" and m.status == k)
@@ -968,6 +979,152 @@ def gen_versions(docs, hist, flk: Path) -> dict:
     WEB["versions"] = results
     WEB["history_ns"] = history_ns
     return stats
+
+
+HIER_STATUS = {"higher": "依据是上位法", "same": "依据和本文件同一位阶", "lower": "依据的位阶比本文件低",
+               "repealed": "依据已经整部废止", "unknown": "依据不在数据库里"}
+CHANGED = ("revised", "moved", "moved_revised", "replaced", "deleted")
+
+
+def gen_hierarchy(docs, repealed: list[dict]) -> dict:
+    """上位法和下位法：制定依据的位阶、依据是否废止、上位法修改后下位法跟上没有、行政法规里的拘留。"""
+    lib = Library.build([e for e, _ in docs], [r["title"] for r in repealed])
+    D = {e.bbbs: WEB["lean_refs"][e.bbbs][0] for e, _ in docs}
+    entry = {e.bbbs: e for e, _ in docs}
+    bases, detains = [], []
+    for e, off in docs:
+        bases += find_bases(e, off, D[e.bbbs], lib)
+        detains += find_detentions(e, D[e.bbbs])
+    # 本文件引用依据的条：按跨法律引用的版本对照，多少处在上位法现行版本里已经挪了、改了
+    vs = defaultdict(Counter)
+    for lower, rs in WEB["versions"].items():
+        for x, o, m in rs:
+            if o is not None:
+                vs[(lower, x.cited.bbbs)]["compared"] += 1
+                vs[(lower, x.cited.bbbs)]["changed"] += m.status in CHANGED
+    loc_lean = lambda loc: f".para {art_id(loc[1], loc[2])} {loc[3]}" if loc[0] == "para" else f".preamble {loc[1]}"
+    ns = lambda e: f"LeanLawCn.{corpus_ns(e)}"
+    rows, ok_items, miss_items, imports = [], [], [], set()
+    stats = Counter({k: 0 for k in [*HIER_STATUS, "full", "stale", "stale_changed", "unnamed"]})
+    web = defaultdict(list)
+    for b in bases:
+        stats["documents"] += 1
+        stats["unnamed"] += not b.mentions
+        for m in b.mentions:
+            stats[m.status] += 1
+            pre, post = b.text[:m.start], b.text[m.start + len(m.name):]
+            item = (f"{{ lower := {ns(b.doc)}.doc, loc := {loc_lean(b.loc)},\n      pre := {lstr(pre)}, "
+                    f"name := {lstr(m.name)},\n      post := {lstr(post)}")
+            imports.add(ns(b.doc))
+            stale = changed = compared = 0
+            if m.upper is not None:
+                imports.add(ns(m.upper))
+                ok_items.append(item + f",\n      upper := {ns(m.upper)}.doc }}")
+                stats["full"] += m.full
+                stale = m.upper.published > b.doc.published and m.upper.group != "宪法"
+                c = vs.get((b.doc.bbbs, m.upper.bbbs), Counter())
+                compared, changed = c["compared"], c["changed"]
+                stats["stale"] += stale
+                stats["stale_changed"] += bool(stale and changed)
+            else:
+                miss_items.append((m.status, item + " }"))
+            web[b.doc.bbbs].append({"name": m.name, "status": m.status, "doc": m.upper.bbbs if m.upper else None,
+                                    "title": m.upper.title if m.upper else m.law,
+                                    "group": m.upper.group if m.upper else None,
+                                    "published": m.upper.published if m.upper else None,
+                                    "stale": bool(stale), "compared": compared, "changed": changed})
+            rows.append([b.doc.bbbs, b.doc.title, b.doc.group, b.doc.published, b.clause, m.name,
+                         m.upper.bbbs if m.upper else "", m.upper.title if m.upper else "",
+                         m.upper.group if m.upper else "", m.upper.published if m.upper else "",
+                         HIER_STATUS[m.status], "是" if stale else "", compared, changed])
+    stats["detentions"] = len(detains)
+    stats["detentions_own"] = sum(not x.law_nearby for x in detains)
+    for x in detains:
+        imports.add(ns(x.doc))
+    rep = [i for s_, i in miss_items if s_ == "repealed"]
+    unk = [i for s_, i in miss_items if s_ != "repealed"]
+    det_items = [f"{{ doc := {ns(x.doc)}.doc, loc := .para {art_id(*x.article)} {x.para},\n      "
+                 f"pre := {lstr(x.text[:x.text.find(x.match)])}, name := {lstr(x.match)},\n      "
+                 f"post := {lstr(x.text[x.text.find(x.match) + len(x.match):])} }}" for x in detains]
+    own = [i for x, i in zip(detains, det_items) if not x.law_nearby]
+    chunk = 60
+    parts = [ok_items[i:i + chunk] for i in range(0, len(ok_items), chunk)]
+    lines = [HEADER, "import LeanLawCn.Kernel", *sorted(f"import {m}" for m in imports), "",
+             "namespace LeanLawCn.Hierarchy\n",
+             f"/-! # 上位法和下位法\n\n按《立法法》，宪法 > 法律 > 行政法规（监察法规）；司法解释是对法律的解释。这里检查能机械检查的部分：\n\n"
+             f"1. 制定依据。{stats['documents']} 份文件写了“根据……制定本……”，认出 {sum(stats[k] for k in HIER_STATUS)} 处依据："
+             f"{stats['higher']} 处是上位法，{stats['same']} 处同一位阶，{stats['lower']} 处位阶更低，"
+             f"{stats['repealed']} 处已经整部废止，{stats['unknown']} 处不在数据库里。\n"
+             f"2. 上位法修改以后：{stats['stale']} 处依据（不算宪法）的现行版本比本文件晚公布；其中 {stats['stale_changed']} 处，"
+             "本文件引用上位法的条在上位法现行版本里已经挪了或者改了。\n"
+             f"3. 设定权：行政法规、监察法规里写明拘留天数的 {stats['detentions']} 处，{stats['detentions_own']} 处同一句里拘留之前"
+             "没有提到哪部法律（《行政处罚法》第十条：限制人身自由的行政处罚只能由法律设定），要人判断。\n\n"
+             "依据废止、不在数据库里，是按国家法律法规数据库的目录认定的；Lean 里证明的是：每一处依据的写法确实出自本文件"
+             "那一款原文，认出的上位文件、位阶比较和公布日期比较都如下面的定理所说。 -/\n",
+             "/-- 位阶：数越大越高。 -/\ndef rank : String → Nat\n  | \"宪法\" => 4\n"
+             "  | \"法律\" | \"法律解释\" | \"修正案\" | \"有关法律问题和重大问题的决定（部分）\" => 3\n"
+             "  | \"行政法规\" | \"监察法规\" => 2\n  | \"司法解释\" => 1\n  | _ => 0\n",
+             "/-- 在文件里的位置：某一条的某一款（从 0 数），或者序言的某一段。 -/\ninductive Loc where\n"
+             "  | para (a : ArtId) (p : Nat)\n  | preamble (i : Nat)\n",
+             "/-- 那一款（不含项）或者序言那一段的原文。 -/\ndef textAt (d : Doc) : Loc → Option String\n"
+             "  | .para a p => (findArticle d.articles a).bind fun x => (nth? x.paras p).map fun q => String.join q.pieces\n"
+             "  | .preamble i => nth? d.preamble i\n",
+             "/-- 一处写法：`doc` 在 `loc` 那一款写着 `pre ++ name ++ post`。 -/\nstructure Quote where\n"
+             "  doc : Doc\n  loc : Loc\n  pre : String\n  name : String\n  post : String\n",
+             "def Quote.ok (q : Quote) : Bool := textAt q.doc q.loc == some (q.pre ++ q.name ++ q.post)\n",
+             "/-- 一处认出了的制定依据：`lower` 在 `loc` 写着 `pre ++ name ++ post`，`name` 指的是 `upper`。 -/\n"
+             "structure Basis where\n  lower : Doc\n  loc : Loc\n  pre : String\n  name : String\n  post : String\n  upper : Doc\n",
+             "def Basis.quoted (b : Basis) : Bool := textAt b.lower b.loc == some (b.pre ++ b.name ++ b.post)\n",
+             "/-- 用书名号写了上位文件的完整标题。 -/\ndef Basis.fullTitle (b : Basis) : Bool := b.name == \"《\" ++ b.upper.title ++ \"》\"\n",
+             "def Basis.higher (b : Basis) : Bool := rank b.lower.category < rank b.upper.category\n",
+             "def Basis.same (b : Basis) : Bool := rank b.lower.category == rank b.upper.category\n",
+             "/-- 上位文件的现行版本比本文件晚公布（宪法除外）。 -/\n"
+             "def Basis.stale (b : Basis) : Bool := b.upper.category != \"宪法\" && decide (b.lower.published < b.upper.published)\n"]
+    for k, part in enumerate(parts):
+        lines.append(f"def bases{k} : List Basis :=\n  {lean_list(part)}\n")
+    allb = " ++ ".join(f"bases{k}" for k in range(len(parts))) or "[]"
+    lines.append(f"/-- 认出了的制定依据，一共 {len(ok_items)} 处。 -/\ndef bases : List Basis := {allb}\n")
+    lines.append(f"/-- 依据已经整部废止（按数据库目录）。 -/\ndef repealedBases : List Quote :=\n  {lean_list(rep)}\n")
+    lines.append(f"/-- 依据不在数据库里。 -/\ndef unknownBases : List Quote :=\n  {lean_list(unk)}\n")
+    lines.append(f"/-- 行政法规、监察法规里写明拘留天数的地方。 -/\ndef detentions : List Quote :=\n  {lean_list(det_items)}\n")
+    lines.append(f"/-- 其中同一句里拘留之前没有提到法律的。 -/\ndef detentionsOwn : List Quote :=\n  {lean_list(own)}\n")
+    thms = []
+    for k in range(len(parts)):
+        lines.append(f"/-- 第 {k + 1} 组依据的写法都出自原文。 -/\ntheorem quoted{k} : bases{k}.all Basis.quoted = true := by decide +kernel\n")
+        thms.append(f"quoted{k}")
+    n_ok = len(ok_items)
+    lines += [
+        f"/-- 依据的位阶都不低于本文件：{stats['higher']} 处更高，{stats['same']} 处相同。 -/\n"
+        f"theorem not_lower : bases.all (fun b => b.higher || b.same) = true := by decide +kernel\n"
+        if stats["lower"] == 0 else
+        f"/-- 位阶比本文件低的依据有 {stats['lower']} 处。 -/\n"
+        f"theorem lower_count : (bases.filter (fun b => !(b.higher || b.same))).length = {stats['lower']} := by decide +kernel\n",
+        f"theorem higher_count : (bases.filter Basis.higher).length = {stats['higher']} := by decide +kernel\n",
+        f"/-- {n_ok} 处里 {stats['full']} 处用书名号写了完整标题，其余是简称、“宪法”这样的写法。 -/\n"
+        f"theorem full_titles : (bases.filter Basis.fullTitle).length = {stats['full']} := by decide +kernel\n",
+        f"/-- 上位文件的现行版本比本文件晚公布的依据（宪法除外）。 -/\n"
+        f"theorem stale_count : (bases.filter Basis.stale).length = {stats['stale']} := by decide +kernel\n",
+        "/-- 废止的、不在数据库里的依据，写法也都出自原文。 -/\n"
+        "theorem missing_quoted : (repealedBases ++ unknownBases).all Quote.ok = true := by decide +kernel\n",
+        f"theorem repealed_count : repealedBases.length = {len(rep)} := by decide\n",
+        "/-- 拘留的写法都出自原文。 -/\ntheorem detentions_quoted : detentions.all Quote.ok = true := by decide +kernel\n",
+        "end LeanLawCn.Hierarchy\n"]
+    thms += ["not_lower" if stats["lower"] == 0 else "lower_count", "higher_count", "full_titles", "stale_count",
+             "missing_quoted", "repealed_count", "detentions_quoted"]
+    write(ROOT / "LeanLawCn" / "Hierarchy.lean", "\n".join(lines))
+    THEOREMS.extend(f"LeanLawCn.Hierarchy.{t}" for t in thms)
+    with open(ROOT / "results" / "hierarchy.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["文件编号", "文件", "类别", "公布日期", "制定依据原文", "依据写法", "依据编号", "依据", "依据类别",
+                    "依据现行版本公布日期", "结果", "依据后来又修改过", "引用依据的条已对照", "其中已挪了或改了"])
+        w.writerows(rows)
+    with open(ROOT / "results" / "detentions.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["文件编号", "文件", "公布日期", "条", "款", "拘留", "同一句里拘留之前提到法律", "原文"])
+        w.writerows([[x.doc.bbbs, x.doc.title, x.doc.published, x.article[0], x.para + 1, x.match,
+                      "是" if x.law_nearby else "否", x.text] for x in detains])
+    WEB["hierarchy"] = {"by_doc": dict(web), "detains": detains, "stats": dict(stats)}
+    return dict(stats)
 
 
 def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
@@ -1202,6 +1359,7 @@ def main() -> None:
     if args.npc:
         hist += load_npc(ROOT / "sources" / "npc" / "history.json", args.npc)
     summary["cross_law_versions"] = gen_versions(docs, hist, args.flk)
+    summary["hierarchy"] = gen_hierarchy(docs, corpus_meta["repealed"])
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     version = lambda m: {k: m[k] for k in ("title", "published", "effective", "status", "detail_url", "sha256")}

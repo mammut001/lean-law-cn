@@ -9,3 +9,4 @@ import LeanLawCn.Computable.Severance
 import LeanLawCn.Computable.Succession
 import LeanLawCn.Computable.IncomeTax
 import LeanLawCn.Computable.IncomeTaxText
+import LeanLawCn.Hierarchy

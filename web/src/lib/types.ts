@@ -122,6 +122,8 @@ export type DocJson = {
   /** 旧版本才有：文本从哪里来。flk：数据库里标为“已修改”的版本；npc：数据库没有，取自中国人大网；
    *  amend：数据库没有，由更早的文本依次用上各次修改推出（刑法） */
   origin?: { kind: "flk" } | { kind: "npc"; url: string; where: string } | { kind: "amend"; steps: string[] }
+  /** 制定依据（“根据《X》……制定本……”里认出的每一个 X） */
+  basis?: BasisMention[]
   /** 其他文件引用了它哪一条：条 -> [引用方编号, 引用方的条, 原文, 结果] */
   citedBy: Record<string, [string, string, string, CrossStatus][]>
   tree: TreeNode[]
@@ -174,3 +176,23 @@ export type Citation = {
 }
 
 export type RepealedLaw = { title: string; short: string; lastVersion: string; repealedOn: string; repealedBy: string }
+
+export type BasisStatus = "higher" | "same" | "lower" | "repealed" | "unknown"
+
+/** 一处制定依据 */
+export type BasisMention = {
+  /** 原文里的写法 */
+  name: string
+  status: BasisStatus
+  /** 认出的文件编号（废止的、不在数据库里的为 null） */
+  doc: string | null
+  title: string
+  group: string | null
+  /** 依据现行版本的公布日期 */
+  published: string | null
+  /** 依据的现行版本比本文件晚公布（宪法除外） */
+  stale: boolean
+  /** 本文件引用依据的条，按版本对照过的处数、其中已经挪了或改了的处数 */
+  compared: number
+  changed: number
+}

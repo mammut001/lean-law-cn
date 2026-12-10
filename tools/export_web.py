@@ -130,7 +130,7 @@ def version_json(o, m) -> dict:
 
 
 def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | None, law: dict | None = None,
-             xrefs=None, cited_by=None, cross=None, versions=None, vmod=None) -> dict:
+             xrefs=None, cited_by=None, cross=None, versions=None, vmod=None, basis=None) -> dict:
     """条文页的一份文件：元数据、全文、引用（不检查引用的文件不列引用）和 Lean 里的名字、定理。
     xrefs：这份文件引用其他法律的结果（挂到对应的外部引用上）；cited_by：其他文件引用它的哪一条。"""
     if law is None:
@@ -159,7 +159,7 @@ def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | N
             "checked": rs is not None, "tables": off.tables, "preamble": off.preamble, "appendix": off.appendix,
             "lean": {"ns": lean["ns"], "file": lean_file, "dir": lean_dir, "theorems": lean["theorems"],
                      "cross": cross, "versions": vmod},
-            "citedBy": cited_by or {},
+            "citedBy": cited_by or {}, "basis": basis or [],
             "tree": law["tree"], "articles": law["articles"]}
 
 
@@ -213,7 +213,8 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
         extra = {"xrefs": web["cross"].get(e.bbbs), "cited_by": cited_by.get(e.bbbs),
                  "cross": web.get("cross_modules", {}).get(e.bbbs),
                  "versions": {id(x): (o, m) for x, o, m in web["versions"].get(e.bbbs, [])},
-                 "vmod": web.get("version_modules", {}).get(e.bbbs)}
+                 "vmod": web.get("version_modules", {}).get(e.bbbs),
+                 "basis": web["hierarchy"]["by_doc"].get(e.bbbs)}
         if e.bbbs in modeled:
             law, lean_dir = modeled[e.bbbs]
             ns = lean["ns"]
@@ -338,8 +339,30 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
         cart = next((a for a in cj["articles"] if (a["n"], a["s"]) == (ex["target"]["a"], ex["target"].get("s", 0))), None)
         example = {**ex, "count": most[0][1], "article": {k: art[k] for k in ("n", "s", "label", "paras", "refs")},
                    "citedArticle": cart and {k: cart[k] for k in ("n", "s", "label", "paras")}}
+    # 上位法和下位法
+    hier = {"repealed": [], "unknown": [], "same": [], "stale": [], "detentions": []}
+    for b, ms in web["hierarchy"]["by_doc"].items():
+        e = entries[b]
+        for m in ms:
+            row = {"id": b, "docTitle": e.title, "docGroup": e.group, "docPublished": e.published,
+                   "name": m["name"], "title": m["title"], "status": m["status"], "upperId": m["doc"],
+                   "upperGroup": m["group"], "upperPublished": m["published"], "stale": m["stale"],
+                   "compared": m["compared"], "changed": m["changed"]}
+            if m["status"] in ("repealed", "unknown", "same"):
+                hier[m["status"]].append(row)
+            elif m["stale"] and m["changed"]:
+                hier["stale"].append(row)
+    for k in ("repealed", "unknown", "same"):
+        hier[k].sort(key=lambda r: (r["docGroup"], r["docPublished"]), reverse=True)
+    hier["stale"].sort(key=lambda r: (-r["changed"], r["docPublished"]))
+    for x in web["hierarchy"]["detains"]:
+        art = next(a for a in web["lean_refs"][x.doc.bbbs][0].articles if (a.num, a.suffix) == x.article)
+        hier["detentions"].append({"id": x.doc.bbbs, "doc": x.doc.title, "group": x.doc.group,
+                                   "published": x.doc.published, "key": akey(*x.article), "label": label(art),
+                                   "para": x.para, "text": x.text, "match": x.match, "lawNearby": x.law_nearby})
     _dump(src / "findings.json", {"refFaults": ref_faults, "structureFaults": struct, "anomalies": anomalies,
-                                  "crossMissing": cross, "crossExample": example, "versionMoved": moved})
+                                  "crossMissing": cross, "crossExample": example, "versionMoved": moved,
+                                  "hierarchy": hier})
     _dump(src / "repealed.json", {"laws": repealed, "citations": hits})
     _dump(src / "lawrefbook.json", {"catalogue": summary["lawrefbook_vs_official_catalogue"],
                                     "texts": [dict(zip(["law", "article", "para", "item", "lrb", "official", "diff"], r))
