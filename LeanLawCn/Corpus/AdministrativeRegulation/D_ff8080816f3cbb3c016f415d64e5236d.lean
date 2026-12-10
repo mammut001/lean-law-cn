@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f415d64
 def a1 : Article :=
   { num := 1, path := "第一章 总则",
     paras := [
-    ⟨["为建立高等教育自学考试制度，完善高等教育体系，根据宪法第十九条“鼓励自学成才”的规定，制定本条例。"], []⟩] }
+    ⟨["为建立高等教育自学考试制度，完善高等教育体系，根据宪法", "第十九条", "“鼓励自学成才”的规定，制定本条例。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=

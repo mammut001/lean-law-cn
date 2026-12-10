@@ -60,7 +60,7 @@ def a7 : Article :=
 def a8 : Article :=
   { num := 8, path := "",
     paras := [
-    ⟨["根据《中华人民共和国刑事诉讼法》第一百零一条第一款的规定，被害人或其法定代理人、近亲属对", "本规定第二条", "因单位犯罪行为造成经济损失的，对", "第四条", "、", "第五条第一款", "、", "第六条", "应当承担刑事责任的被告人未能返还财物而遭受经济损失提起附带民事诉讼的，受理刑事案件的人民法院应当依法一并审理。被害人或其法定代理人、近亲属因被害人遭受经济损失也有权对单位另行提起民事诉讼。若被害人或其法定代理人、近亲属另行提起民事诉讼的，有管辖权的人民法院应当依法受理。"], []⟩] }
+    ⟨["根据", "《中华人民共和国刑事诉讼法》第一百零一条第一款", "的规定，被害人或其法定代理人、近亲属对", "本规定第二条", "因单位犯罪行为造成经济损失的，对", "第四条", "、", "第五条第一款", "、", "第六条", "应当承担刑事责任的被告人未能返还财物而遭受经济损失提起附带民事诉讼的，受理刑事案件的人民法院应当依法一并审理。被害人或其法定代理人、近亲属因被害人遭受经济损失也有权对单位另行提起民事诉讼。若被害人或其法定代理人、近亲属另行提起民事诉讼的，有管辖权的人民法院应当依法受理。"], []⟩] }
 
 /-- 第9条 -/
 def a9 : Article :=
@@ -107,10 +107,10 @@ theorem numbering : articles.map Article.id = (List.range' 1 12).map (fun n => (
 
 /-- 内部引用（4 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
-  [{ fromArticle := 8, fromPara := 1, fromItem := 0, piece := 1, text := "本规定第二条", target := .article 2 },
-   { fromArticle := 8, fromPara := 1, fromItem := 0, piece := 3, text := "第四条", target := .article 4 },
-   { fromArticle := 8, fromPara := 1, fromItem := 0, piece := 5, text := "第五条第一款", target := .para 5 1 },
-   { fromArticle := 8, fromPara := 1, fromItem := 0, piece := 7, text := "第六条", target := .article 6 }]
+  [{ fromArticle := 8, fromPara := 1, fromItem := 0, piece := 3, text := "本规定第二条", target := .article 2 },
+   { fromArticle := 8, fromPara := 1, fromItem := 0, piece := 5, text := "第四条", target := .article 4 },
+   { fromArticle := 8, fromPara := 1, fromItem := 0, piece := 7, text := "第五条第一款", target := .para 5 1 },
+   { fromArticle := 8, fromPara := 1, fromItem := 0, piece := 9, text := "第六条", target := .article 6 }]
 
 /-- 每一处引用都找得到目标。 -/
 theorem refs_unresolved : unresolved skeleton refs = [] := by decide +kernel

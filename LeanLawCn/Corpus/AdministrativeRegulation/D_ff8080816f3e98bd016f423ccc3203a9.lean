@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3e98bd016f423ccc
 def a1 : Article :=
   { num := 1, path := "第一章 总则",
     paras := [
-    ⟨["根据中华人民共和国宪法第六条：“矿藏，水流，国有的森林、荒地和其他海陆资源，都属于全民所有”和", "第十一条", "：“国家保护环境和自然资源，防治污染和其他公害”的精神，为了繁殖保护水产资源，发展水产事业，以适应社会主义现代化建设的需要，特制定本条例。"], []⟩] }
+    ⟨["根据中华人民共和国宪法", "第六条", "：“矿藏，水流，国有的森林、荒地和其他海陆资源，都属于全民所有”和", "第十一条", "：“国家保护环境和自然资源，防治污染和其他公害”的精神，为了繁殖保护水产资源，发展水产事业，以适应社会主义现代化建设的需要，特制定本条例。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=
@@ -171,7 +171,7 @@ theorem numbering : articles.map Article.id = (List.range' 1 20).map (fun n => (
 
 /-- 内部引用（1 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
-  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第十一条", target := .article 11 }]
+  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 3, text := "第十一条", target := .article 11 }]
 
 /-- 每一处引用都找得到目标。 -/
 theorem refs_unresolved : unresolved skeleton refs = [] := by decide +kernel

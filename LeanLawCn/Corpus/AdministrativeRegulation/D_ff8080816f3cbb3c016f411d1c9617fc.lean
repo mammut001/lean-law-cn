@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f411d1c
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
-    ⟨["根据《中华人民共和国海商法》第一百一十七条、第二百一十一条的规定，制定本规定。"], []⟩] }
+    ⟨["根据", "《中华人民共和国海商法》第一百一十七条", "、", "第二百一十一条", "的规定，制定本规定。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=

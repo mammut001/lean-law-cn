@@ -183,5 +183,20 @@
       "total": 1,
       "司法解释": 1
     }
+  },
+  "cross_law": {
+    "references": 4357,
+    "citing_documents": 401,
+    "lean_modules": 388,
+    "cited_documents": 143,
+    "ok": 4135,
+    "missing": 155,
+    "repealed": 29,
+    "not_in_db": 30,
+    "old_version": 5,
+    "no_articles": 1,
+    "unparsed": 2,
+    "ok_cited_newer": 2109,
+    "missing_cited_newer": 153
   }
 }

@@ -15,6 +15,8 @@ LawRefBook 快照只用来对比：两部法律逐条对比，全语料按标题
     LeanLawCn/LaborContractLaw/*.lean      劳动合同法，同上
     LeanLawCn/Corpus/<类别>/D_<编号>.lean   全语料其余每份文件一个模块：全文、骨架、引用和定理
     LeanLawCn/Corpus.lean                  导入全部这些模块
+    LeanLawCn/CrossRefs/<类别>/X_<编号>.lean 法律之间的引用：在被引法律现行文本里找得到、找不到的定理
+    results/cross_law_references.csv       法律之间的引用，逐处
     Audit.lean                             打印全部定理用到的公理
     results/*.csv, results/summary.json
 
@@ -43,6 +45,7 @@ from cnlaw.repealed import citation_re, scan, date_repeals, short_name  # noqa: 
 from cnlaw.flk_corpus import load_docs, Entry  # noqa: E402
 from export_web import export_web, law_json  # noqa: E402
 from cnlaw.refs import Ref, as_dict, art_id, set_known_laws  # noqa: E402
+from cnlaw.crossrefs import Library, XRef, aliases, resolve as resolve_cross  # noqa: E402
 from cnlaw.parse import NUM  # noqa: E402
 import re  # noqa: E402
 
@@ -324,6 +327,7 @@ LEAN_DIRS = {"宪法": "Constitution", "法律": "Law", "法律解释": "LawInte
              "行政法规": "AdministrativeRegulation", "监察法规": "SupervisoryRegulation",
              "司法解释": "JudicialInterpretation"}
 MODELED: dict[str, str] = {}   # 另有专门模块的文件：bbbs -> Lean 命名空间（民法典、劳动合同法）
+PIECES: dict[str, dict] = {}   # bbbs -> {(条, 之, 款, 项, start, end): 片号}
 
 
 def corpus_ns(e: Entry) -> str:
@@ -355,7 +359,7 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None) -> list[str]:
     ok = [r for r in internal if d.check(r)]
     bad = [r for r in internal if not d.check(r)]
     by_art = defaultdict(list)
-    for r in internal:
+    for r in rs or []:   # 外部引用也切片，跨法律引用的定理要用
         by_art[(r.from_article, r.from_suffix)].append(r)
     notes = []
     if not d.articles:
@@ -440,6 +444,7 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None) -> list[str]:
     lines.append(f"end {ns}\n")
     write(ROOT / "LeanLawCn" / Path(*corpus_ns(e).split(".")).with_suffix(".lean"), "\n".join(lines))
     THEOREMS.extend(f"{ns}.{t}" for t in thms)
+    PIECES[e.bbbs] = piece_of
     return thms
 
 
@@ -473,6 +478,135 @@ def emit_corpus(docs, lean_refs: dict) -> None:
         "`skeleton_from_text`（骨架就是从全文数出来的）、`numbering`（条号连续）或 `missing`（缺哪几条），\n"
         "以及检查引用的文件的 `refs_unresolved`、`refs_quoted`（找得到的引用）和 `faults_none`、`faults_quoted`（找不到的）。 -/",
         ""]))
+
+
+CROSS_STATUS = {"ok": "现行文本里找得到", "missing": "现行文本里找不到", "repealed": "引的是已废止的法律",
+                "not_in_db": "数据库现行文件里没有这个名字", "old_version": "说的是修改前的版本",
+                "no_articles": "被引文件不分条", "unparsed": "没认出法律名或条号"}
+
+
+def cited_ns(e: Entry) -> tuple[str, str, str]:
+    """被引文件在 Lean 里的 (命名空间, 要导入的模块, 定义名里用的短名)。"""
+    if e.bbbs in MODELED:
+        ns = MODELED[e.bbbs]
+        return ns, f"{ns}.Skeleton", ns.rsplit(".", 1)[1]
+    return f"LeanLawCn.{corpus_ns(e)}", f"LeanLawCn.{corpus_ns(e)}", f"D_{e.bbbs}"
+
+
+def newer(x: XRef, citing: Entry) -> bool:
+    """被引法律的现行版本，是在引用方公布之后才施行的。"""
+    return (x.cited.effective or x.cited.published) > citing.published
+
+
+def gen_crossrefs(docs, repealed: list[dict]) -> dict:
+    """法律之间的引用："依照刑法第二十条"。认出被引法律，到它的现行文本里找目标；
+    找得到、找不到的都写成定理，放在 LeanLawCn/CrossRefs/<类别>/X_<编号>.lean（导入引用方和被引方的模块）。"""
+    lean_refs = WEB["lean_refs"]
+    D = {e.bbbs: lean_refs[e.bbbs][0] for e, _ in docs}
+    entry = {e.bbbs: e for e, _ in docs}
+    lib = Library.build([e for e, _ in docs], [r["title"] for r in repealed])
+    out_dir = ROOT / "LeanLawCn" / "CrossRefs"
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    xs_by_doc: dict[str, list[XRef]] = {}
+    rows, imports = [], []
+    for e, off in sorted(docs, key=lambda x: (GROUP_ORDER.index(x[0].group), x[0].published, x[0].title)):
+        d, rs = lean_refs[e.bbbs]
+        if rs is None or not d.articles:
+            continue
+        segs = {}
+        for a in d.articles:
+            for k, para in enumerate(a.paras, 1):
+                segs[(a.num, a.suffix, k, 0)] = para.text
+                for j, it in enumerate(para.items, 1):
+                    segs[(a.num, a.suffix, k, j)] = it
+        xs = resolve_cross(e, rs, segs, lib, D, aliases(list(off.preamble) + list(segs.values())))
+        if not xs:
+            continue
+        assert e.bbbs not in MODELED, "民法典、劳动合同法没有法律之间的引用；有了要在 emit_law 里切片"
+        xs_by_doc[e.bbbs] = xs
+        for x in xs:
+            r = x.ref
+            rows.append([e.bbbs, e.title, e.group, e.published, r.from_article, r.from_suffix, r.from_para,
+                         r.from_item, r.text, x.law, x.cited.bbbs if x.cited else "", x.cited.title if x.cited else "",
+                         (x.cited.effective or x.cited.published) if x.cited else "",
+                         x.target.lean() if x.target else "", x.status, x.cited is not None and newer(x, e), x.note])
+        checkable = [x for x in xs if x.status in ("ok", "missing")]
+        if not checkable:
+            continue
+        cns = f"LeanLawCn.{corpus_ns(e)}"
+        mod = f"CrossRefs.{LEAN_DIRS[e.group]}.X_{e.bbbs}"
+        by_cited: dict[str, list[XRef]] = {}
+        for x in checkable:
+            by_cited.setdefault(x.cited.bbbs, []).append(x)
+        other = Counter(x.status for x in xs if x.status not in ("ok", "missing"))
+        head = (f"/-! # {comment(e.title)}：引用其他法律\n\n"
+                f"按目标计一共 {len(xs)} 处。{len(checkable)} 处认出了被引法律和条款，到它在数据库里的现行文本中查找，"
+                f"按被引法律分组：找得到的放在 `to_…`，找不到的放在 `to_…_missing`，各有定理。")
+        if other:
+            head += "\n\n没写成定理的：" + "，".join(f"{CROSS_STATUS[k]} {v} 处" for k, v in other.items()) + "。"
+        head += ("\n\n注意：找得到只说明现行文本里有这个条（款、项）。被引法律如果在引用之后修改过，"
+                 "同一个条号说的可能已经是别的内容。 -/\n")
+        mods = sorted({cited_ns(entry[b])[1] for b in by_cited})
+        lines = [HEADER, f"import {cns}", *[f"import {m}" for m in mods], "", f"namespace LeanLawCn.{mod}\n", head]
+        thms = []
+        pieces = PIECES[e.bbbs]
+        for b, group in by_cited.items():
+            c = entry[b]
+            ns_c, _, short = cited_ns(c)
+            eff = c.effective or c.published
+            for suffix, st, claim, thm in (("", "ok", "都找得到", "found"), ("_missing", "missing", "都找不到", "none")):
+                g = [x for x in group if x.status == st]
+                if not g:
+                    continue
+                late = sum(1 for x in g if newer(x, e))
+                note = f"其中 {late} 处：这个现行版本是在本文件公布之后才施行的。" if late else ""
+                name = f"to_{short}{suffix}"
+                body = ",\n   ".join(
+                    emit_ref(Ref(x.ref.from_article, x.ref.from_para, x.ref.from_item, x.ref.text, "external", x.target,
+                                 x.ref.start, x.ref.end, x.ref.from_suffix),
+                             pieces[(x.ref.from_article, x.ref.from_suffix, x.ref.from_para, x.ref.from_item,
+                                     x.ref.start, x.ref.end)]) for x in g)
+                lines.append(f"/-- 引用《{comment(c.title)}》（`{ns_c}`，{eff} 施行的现行文本）{len(g)} 处，{claim}。{note} -/\n"
+                             f"def {name} : List Ref :=\n  [{body}]\n")
+                stmt = (f"unresolved {ns_c}.skeleton {name} = []" if st == "ok"
+                        else f"noneResolve {ns_c}.skeleton {name} = true")
+                lines.append(f"/-- 《{comment(c.title)}》现行文本里，这些目标{claim}。 -/\n"
+                             f"theorem {name}_{thm} : {stmt} := by decide +kernel\n")
+                lines.append(f"/-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/\n"
+                             f"theorem {name}_quoted : allQuoted {cns}.articles {name} = true := by decide +kernel\n")
+                thms += [f"{name}_{thm}", f"{name}_quoted"]
+        lines.append(f"end LeanLawCn.{mod}\n")
+        write(ROOT / "LeanLawCn" / Path(*mod.split(".")).with_suffix(".lean"), "\n".join(lines))
+        THEOREMS.extend(f"LeanLawCn.{mod}.{t}" for t in thms)
+        imports.append(f"import LeanLawCn.{mod}  -- {comment(e.title)}（{e.published}）")
+        WEB.setdefault("cross_modules", {})[e.bbbs] = {"ns": f"LeanLawCn.{mod}", "theorems": thms}
+
+    allx = [(entry[b], x) for b, xs in xs_by_doc.items() for x in xs]
+    st = Counter(x.status for _, x in allx)
+    stats = {
+        "references": len(allx),
+        "citing_documents": len(xs_by_doc),
+        "lean_modules": len(imports),
+        "cited_documents": len({x.cited.bbbs for _, x in allx if x.status in ("ok", "missing")}),
+        **{k: st.get(k, 0) for k in CROSS_STATUS},
+        "ok_cited_newer": sum(1 for e, x in allx if x.status == "ok" and newer(x, e)),
+        "missing_cited_newer": sum(1 for e, x in allx if x.status == "missing" and newer(x, e)),
+    }
+    write(ROOT / "LeanLawCn" / "CrossRefs.lean", "\n".join([
+        HEADER.rstrip(), *imports, "",
+        f"/-! # 法律之间的引用\n\n{stats['citing_documents']} 份文件引用了其他法律的条款，按目标计 {stats['references']} 处。"
+        f"认出了被引法律和条款的 {stats['ok'] + stats['missing']} 处写成定理：在被引法律的现行文本里，"
+        f"{stats['ok']} 处找得到，{stats['missing']} 处找不到。每份引用方文件一个模块（{len(imports)} 个）。 -/",
+        ""]))
+    with open(ROOT / "results" / "cross_law_references.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["引用方编号", "引用方", "类别", "引用方公布日期", "条", "之", "款", "项", "原文", "法律名",
+                    "被引文件编号", "被引文件", "被引文件现行版本施行日期", "目标", "结果", "被引法律现行版本在引用方公布后才施行",
+                    "说明"])
+        w.writerows(rows)
+    WEB["cross"] = xs_by_doc
+    return stats
 
 
 def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
@@ -698,6 +832,7 @@ def main() -> None:
         "corpus": gen_corpus(docs, [r for r in corpus_meta["repealed"] if r["group"] == "法律"]),
         "lawrefbook_vs_official_catalogue": compare_catalogues([e for e, _ in docs], corpus_meta["repealed"], src),
     }
+    summary["cross_law"] = gen_crossrefs(docs, corpus_meta["repealed"])
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     version = lambda m: {k: m[k] for k in ("title", "published", "effective", "status", "detail_url", "sha256")}

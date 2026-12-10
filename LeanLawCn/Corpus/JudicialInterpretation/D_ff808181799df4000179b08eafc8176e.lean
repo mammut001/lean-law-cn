@@ -38,7 +38,7 @@ def a4 : Article :=
   { num := 4, path := "",
     paras := [
     ⟨["房屋租赁合同无效，当事人请求参照合同约定的租金标准支付房屋占有使用费的，人民法院一般应予支持。"], []⟩,
-    ⟨["当事人请求赔偿因合同无效受到的损失，人民法院依照民法典第一百五十七条和", "本解释第七条", "、", "第十一条", "、", "第十二条", "的规定处理。"], []⟩] }
+    ⟨["当事人请求赔偿因合同无效受到的损失，人民法院依照民法典", "第一百五十七条", "和", "本解释第七条", "、", "第十一条", "、", "第十二条", "的规定处理。"], []⟩] }
 
 /-- 第5条 -/
 def a5 : Article :=
@@ -51,7 +51,7 @@ def a5 : Article :=
 def a6 : Article :=
   { num := 6, path := "",
     paras := [
-    ⟨["承租人擅自变动房屋建筑主体和承重结构或者扩建，在出租人要求的合理期限内仍不予恢复原状，出租人请求解除合同并要求赔偿损失的，人民法院依照民法典第七百一十一条的规定处理。"], []⟩] }
+    ⟨["承租人擅自变动房屋建筑主体和承重结构或者扩建，在出租人要求的合理期限内仍不予恢复原状，出租人请求解除合同并要求赔偿损失的，人民法院依照民法典", "第七百一十一条", "的规定处理。"], []⟩] }
 
 /-- 第7条 -/
 def a7 : Article :=
@@ -136,9 +136,9 @@ theorem numbering : articles.map Article.id = (List.range' 1 16).map (fun n => (
 
 /-- 内部引用（3 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
-  [{ fromArticle := 4, fromPara := 2, fromItem := 0, piece := 1, text := "本解释第七条", target := .article 7 },
-   { fromArticle := 4, fromPara := 2, fromItem := 0, piece := 3, text := "第十一条", target := .article 11 },
-   { fromArticle := 4, fromPara := 2, fromItem := 0, piece := 5, text := "第十二条", target := .article 12 }]
+  [{ fromArticle := 4, fromPara := 2, fromItem := 0, piece := 3, text := "本解释第七条", target := .article 7 },
+   { fromArticle := 4, fromPara := 2, fromItem := 0, piece := 5, text := "第十一条", target := .article 11 },
+   { fromArticle := 4, fromPara := 2, fromItem := 0, piece := 7, text := "第十二条", target := .article 12 }]
 
 /-- 每一处引用都找得到目标。 -/
 theorem refs_unresolved : unresolved skeleton refs = [] := by decide +kernel

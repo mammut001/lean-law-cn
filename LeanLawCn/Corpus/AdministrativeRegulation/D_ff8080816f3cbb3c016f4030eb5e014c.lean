@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f4030eb
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
-    ⟨["为保证海关工作人员依法使用武器和警械，履行职责，根据《中华人民共和国海关法》第六条的规定，制定本规定。"], []⟩] }
+    ⟨["为保证海关工作人员依法使用武器和警械，履行职责，根据", "《中华人民共和国海关法》第六条", "的规定，制定本规定。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=

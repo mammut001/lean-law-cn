@@ -24,7 +24,7 @@ def a2 : Article :=
     paras := [
     ⟨["本法适用于监察机关对违法的公职人员给予政务处分的活动。"], []⟩,
     ⟨["本法第二章", "、第三章适用于公职人员任免机关、单位对违法的公职人员给予处分。处分的程序、申诉等适用其他法律、行政法规、国务院部门规章和国家有关规定。"], []⟩,
-    ⟨["本法所称公职人员，是指《中华人民共和国监察法》第十五条规定的人员。"], []⟩] }
+    ⟨["本法所称公职人员，是指", "《中华人民共和国监察法》第十五条", "规定的人员。"], []⟩] }
 
 /-- 第3条 -/
 def a3 : Article :=
@@ -157,8 +157,8 @@ def a22 : Article :=
 def a23 : Article :=
   { num := 23, path := "第二章 政务处分的种类和适用",
     paras := [
-    ⟨["《中华人民共和国监察法》第十五条第六项规定的人员有违法行为的，监察机关可以予以警告、记过、记大过。情节严重的，由所在单位直接给予或者监察机关建议有关机关、单位给予降低薪酬待遇、调离岗位、解除人事关系或者劳动关系等处理。"], []⟩,
-    ⟨["《中华人民共和国监察法》第十五条第二项规定的人员，未担任公务员、参照《中华人民共和国公务员法》管理的人员、事业单位工作人员或者国有企业人员职务的，对其违法行为依照", "前款", "规定处理。"], []⟩] }
+    ⟨["《中华人民共和国监察法》第十五条第六项", "规定的人员有违法行为的，监察机关可以予以警告、记过、记大过。情节严重的，由所在单位直接给予或者监察机关建议有关机关、单位给予降低薪酬待遇、调离岗位、解除人事关系或者劳动关系等处理。"], []⟩,
+    ⟨["《中华人民共和国监察法》第十五条第二项", "规定的人员，未担任公务员、参照《中华人民共和国公务员法》管理的人员、事业单位工作人员或者国有企业人员职务的，对其违法行为依照", "前款", "规定处理。"], []⟩] }
 
 /-- 第24条 -/
 def a24 : Article :=
@@ -487,7 +487,7 @@ theorem numbering : articles.map Article.id = (List.range' 1 68).map (fun n => (
 def refs : List Ref :=
   [{ fromArticle := 2, fromPara := 2, fromItem := 0, piece := 0, text := "本法第二章", target := .chapter 1 2 },
    { fromArticle := 12, fromPara := 1, fromItem := 0, piece := 1, text := "本法第十一条", target := .article 11 },
-   { fromArticle := 23, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 23 1 },
+   { fromArticle := 23, fromPara := 2, fromItem := 0, piece := 2, text := "前款", target := .para 23 1 },
    { fromArticle := 24, fromPara := 1, fromItem := 0, piece := 1, text := "本法第二十三条", target := .article 23 },
    { fromArticle := 27, fromPara := 1, fromItem := 0, piece := 1, text := "本法第二十五条", target := .article 25 },
    { fromArticle := 27, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 27 1 },

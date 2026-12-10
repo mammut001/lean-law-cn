@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f4105be
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
-    ⟨["根据《中华人民共和国个人所得税法》第十二条的规定，制定本办法。"], []⟩] }
+    ⟨["根据", "《中华人民共和国个人所得税法》第十二条", "的规定，制定本办法。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=

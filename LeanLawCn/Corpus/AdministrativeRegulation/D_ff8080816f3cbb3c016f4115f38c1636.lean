@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f4115f3
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
-    ⟨["根据《中华人民共和国海商法》第二百一十条规定，制定本规定。"], []⟩] }
+    ⟨["根据", "《中华人民共和国海商法》第二百一十条", "规定，制定本规定。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=
@@ -34,13 +34,13 @@ def a3 : Article :=
 def a4 : Article :=
   { num := 4, path := "",
     paras := [
-    ⟨["从事中华人民共和国港口之间货物运输或者沿海作业的船舶，不满300总吨的，其海事赔偿限额依照", "本规定第三条", "规定的赔偿限额的50%计算；300总吨以上的，其海事赔偿限额依照《中华人民共和国海商法》第二百一十条第一款规定的赔偿限额的50%计算。"], []⟩] }
+    ⟨["从事中华人民共和国港口之间货物运输或者沿海作业的船舶，不满300总吨的，其海事赔偿限额依照", "本规定第三条", "规定的赔偿限额的50%计算；300总吨以上的，其海事赔偿限额依照", "《中华人民共和国海商法》第二百一十条第一款", "规定的赔偿限额的50%计算。"], []⟩] }
 
 /-- 第5条 -/
 def a5 : Article :=
   { num := 5, path := "",
     paras := [
-    ⟨["同一事故中的当事船舶的海事赔偿限额，有适用《中华人民共和国海商法》第二百一十条或者", "本规定第三条", "规定的，其他当事船舶的海事赔偿限额应当同样适用。"], []⟩] }
+    ⟨["同一事故中的当事船舶的海事赔偿限额，有适用", "《中华人民共和国海商法》第二百一十条", "或者", "本规定第三条", "规定的，其他当事船舶的海事赔偿限额应当同样适用。"], []⟩] }
 
 /-- 第6条 -/
 def a6 : Article :=
@@ -77,7 +77,7 @@ theorem numbering : articles.map Article.id = (List.range' 1 7).map (fun n => (�
 def refs : List Ref :=
   [{ fromArticle := 3, fromPara := 1, fromItem := 0, piece := 1, text := "本规定第四条", target := .article 4 },
    { fromArticle := 4, fromPara := 1, fromItem := 0, piece := 1, text := "本规定第三条", target := .article 3 },
-   { fromArticle := 5, fromPara := 1, fromItem := 0, piece := 1, text := "本规定第三条", target := .article 3 }]
+   { fromArticle := 5, fromPara := 1, fromItem := 0, piece := 3, text := "本规定第三条", target := .article 3 }]
 
 /-- 每一处引用都找得到目标。 -/
 theorem refs_unresolved : unresolved skeleton refs = [] := by decide +kernel

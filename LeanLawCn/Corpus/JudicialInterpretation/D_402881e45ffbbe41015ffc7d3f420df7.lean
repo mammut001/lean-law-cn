@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc7d3f42
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
-    ⟨["管理人履行企业破产法第二十五条规定的职责，有权获得相应报酬。"], []⟩,
+    ⟨["管理人履行企业破产法", "第二十五条", "规定的职责，有权获得相应报酬。"], []⟩,
     ⟨["管理人报酬由审理企业破产案件的人民法院依据本规定确定。"], []⟩] }
 
 /-- 第2条 -/
