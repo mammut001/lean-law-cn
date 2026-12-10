@@ -11,8 +11,9 @@ for info in z.infolist():
             pass
     if name.endswith('/'):
         continue
-    out = os.path.normpath(os.path.join(dst, name))
-    assert out.startswith(os.path.abspath(dst))
+    root = os.path.abspath(dst)
+    out = os.path.abspath(os.path.join(root, name))
+    assert out.startswith(root + os.sep), f"压缩包里的路径跑出了目标目录：{name}"
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, 'wb') as f:
         f.write(z.read(info))

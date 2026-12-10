@@ -27,17 +27,18 @@ class Target:
     s: int = 0          # "第X条之Y"的 Y
 
     def lean(self) -> str:
+        a = art_id(self.a, self.s)
         k = self.kind
         if k == "article":
-            return f".article {self.a}"
+            return f".article {a}"
         if k == "para":
-            return f".para {self.a} {self.p}"
+            return f".para {a} {self.p}"
         if k == "item":
-            return f".item {self.a} {self.p} {self.i}"
+            return f".item {a} {self.p} {self.i}"
         if k == "itemOfArticle":
-            return f".itemOfArticle {self.a} {self.i}"
+            return f".itemOfArticle {a} {self.i}"
         if k == "articleRange":
-            return f".articleRange {self.a} {self.b}"
+            return f".articleRange {a} {art_id(self.b, 0)}"
         if k == "book":
             return f".book {self.a}"
         if k == "chapter":
@@ -45,6 +46,11 @@ class Target:
         if k == "section":
             return f".chapterSection {self.a} {self.p} {self.b}"
         raise ValueError(k)
+
+
+def art_id(num: int, sfx: int) -> str:
+    """Lean 里的条号：没有"之几"时直接写数字，否则写 ⟨条, 之几⟩。"""
+    return str(num) if not sfx else f"⟨{num}, {sfx}⟩"
 
 
 @dataclass

@@ -99,6 +99,16 @@ def _split_items(piece: str) -> list[str]:
     return [x for x in parts if x]
 
 
+def normalize_heading(text: str) -> str:
+    """"第二章\u2002\u2002自然人" -> "第二章 自然人"；"第四章  肖 像 权" -> "第四章 肖像权"。"""
+    text = re.sub(r"[\s\u2002\u3000]+", " ", text).strip()
+    m = HEAD_KIND_RE.match(text)
+    if m:
+        rest = text[m.end():].replace(" ", "")
+        return f"{m.group(0)} {rest}" if rest else m.group(0)
+    return re.sub(r"(?<=[\u4e00-\u9fff]) (?=[\u4e00-\u9fff])", "", text)
+
+
 def parse_file(path: Path) -> Book:
     lines = _split_embedded(path.read_text(encoding="utf-8").splitlines())
     try:
@@ -122,7 +132,9 @@ def parse_file(path: Path) -> Book:
         m = HEADING_RE.match(line)
         if m:
             level = len(m.group(1))
-            text = m.group(2).strip()
+            text = normalize_heading(m.group(2))
+            if not text:
+                continue
             stack = {k: v for k, v in stack.items() if k < level}
             stack[level] = text
             headings.append((level, text))

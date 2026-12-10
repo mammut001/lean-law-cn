@@ -4,7 +4,6 @@
     "articles": 1260,
     "paragraphs": 1752,
     "items": 374,
-    "references": 152,
     "internal_references": 152,
     "by_target": {
       "para": 61,
@@ -16,6 +15,23 @@
       "itemOfArticle": 12,
       "articleRange": 2
     },
+    "references": 152,
+    "unresolved": 0,
+    "unextracted": 0
+  },
+  "labor_contract_law": {
+    "version": "2012-12-28",
+    "articles": 98,
+    "paragraphs": 152,
+    "items": 80,
+    "internal_references": 38,
+    "by_target": {
+      "article": 18,
+      "itemOfArticle": 10,
+      "para": 8,
+      "item": 2
+    },
+    "references": 38,
     "unresolved": 0,
     "unextracted": 0
   },
