@@ -119,6 +119,9 @@ export type DocJson = {
   }
   /** 旧版本才有：同名现行版本的编号 */
   current?: string | null
+  /** 旧版本才有：文本从哪里来。flk：数据库里标为“已修改”的版本；npc：数据库没有，取自中国人大网；
+   *  amend：数据库没有，由更早的文本依次用上各次修改推出（刑法） */
+  origin?: { kind: "flk" } | { kind: "npc"; url: string; where: string } | { kind: "amend"; steps: string[] }
   /** 其他文件引用了它哪一条：条 -> [引用方编号, 引用方的条, 原文, 结果] */
   citedBy: Record<string, [string, string, string, CrossStatus][]>
   tree: TreeNode[]

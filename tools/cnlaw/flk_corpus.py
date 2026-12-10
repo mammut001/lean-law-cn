@@ -41,6 +41,7 @@ class Entry:
     effective: str
     status: str
     sha256: str
+    source: str = ""        # 不是数据库的文件时，文本从哪里来（中国人大网的网页）
 
     @property
     def checkable(self) -> bool:

@@ -146,7 +146,12 @@ class Official:
 
 def read_docx(path: Path, title: str | None = None, split_books: bool = True) -> Official:
     paras, tables = docx_paragraphs(path)
-    lines = _lines(paras)
+    return read_lines(_lines(paras), tables, path.name, title, split_books)
+
+
+def read_lines(lines: list[str], tables: list[list[list[str]]], name: str, title: str | None = None,
+               split_books: bool = True) -> Official:
+    """按行读一份文件（docx 的段落，或者网页上的文字）。name 用在出错信息里。"""
     i = 0
     if title:                                  # 标题可能分成几行：拼到和数据库标题一致为止
         want, acc = title.replace(" ", "").replace("　", ""), ""
@@ -265,7 +270,7 @@ def read_docx(path: Path, title: str | None = None, split_books: bool = True) ->
     books = []
     for sub, lines_ in chunks:
         head = [f"# {title}"] + ([f"# {sub}"] if sub else []) + meta + ["<!-- INFO END -->"]
-        books.append(parse_text("\n".join(head + lines_) + "\n", f"{path.name}#{sub or title}"))
+        books.append(parse_text("\n".join(head + lines_) + "\n", f"{name}#{sub or title}"))
     return Official(title, meta, books, preamble, appendix, tables, fixes)
 
 

@@ -4,7 +4,6 @@ import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf616a602c1  -- 中华人民
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf66c9d03e3  -- 中华人民共和国专利法（2008-12-27 公布，已修改）
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf673070401  -- 中华人民共和国统计法（2009-06-27 公布，已修改）
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf67afe0429  -- 中华人民共和国森林法（2009-08-27 公布，已修改）
-import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6922504bf  -- 中华人民共和国刑法（2009-08-27 公布，已修改）
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6f8a3050f  -- 中华人民共和国工会法（2009-08-27 公布，已修改）
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf70bc70587  -- 中华人民共和国著作权法（2010-02-26 公布，已修改）
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf717e705eb  -- 中华人民共和国车船税法（2011-02-25 公布，已修改）
@@ -37,7 +36,36 @@ import LeanLawCn.History.Law.H_ff8081817ab22b8a017abd83bfe30602  -- 中华人民
 import LeanLawCn.History.Law.H_ff8081817ab22e0c017abd8d85a205f1  -- 中华人民共和国食品安全法（2021-04-29 公布，已修改）
 import LeanLawCn.History.Law.H_ff8081817ed766ea017ee6ab99ad1cbc  -- 中华人民共和国民事诉讼法（2021-12-24 公布，已修改）
 import LeanLawCn.History.Law.H_ff808181865edc1401869b2623bf14a6  -- 中华人民共和国对外贸易法（2022-12-30 公布，已修改）
+import LeanLawCn.History.Law.H_npc_bxf2009  -- 中华人民共和国保险法（2009-02-28 公布，已修改）
+import LeanLawCn.History.Law.H_npc_crb1989  -- 中华人民共和国传染病防治法（1989-02-21 公布，已修改）
+import LeanLawCn.History.Law.H_npc_gjpc2010  -- 中华人民共和国国家赔偿法（2010-04-29 公布，已修改）
+import LeanLawCn.History.Law.H_npc_jcj1991  -- 中华人民共和国进出境动植物检疫法（1991-10-30 公布，已修改）
+import LeanLawCn.History.Law.H_npc_ldht2007  -- 中华人民共和国劳动合同法（2007-06-29 公布，已修改）
+import LeanLawCn.History.Law.H_npc_lff2000  -- 中华人民共和国立法法（2000-03-15 公布，已修改）
+import LeanLawCn.History.Law.H_npc_mss1991  -- 中华人民共和国民事诉讼法（1991-04-09 公布，已修改）
+import LeanLawCn.History.Law.H_npc_mss2012  -- 中华人民共和国民事诉讼法（2012-08-31 公布，已修改）
+import LeanLawCn.History.Law.H_npc_wwbh2002  -- 中华人民共和国文物保护法（2002-10-28 公布，已修改）
+import LeanLawCn.History.Law.H_npc_wwbh2015  -- 中华人民共和国文物保护法（2015-04-24 公布，已修改）
+import LeanLawCn.History.Law.H_npc_xss1996  -- 中华人民共和国刑事诉讼法（1996-03-17 公布，已修改）
+import LeanLawCn.History.Law.H_npc_xzss1989  -- 中华人民共和国行政诉讼法（1989-04-04 公布，已修改）
+import LeanLawCn.History.Law.H_npc_ysdw2009  -- 中华人民共和国野生动物保护法（2009-08-27 公布，已修改）
+import LeanLawCn.History.Law.H_npc_zcf1994  -- 中华人民共和国仲裁法（1994-08-31 公布，已修改）
+import LeanLawCn.History.Law.H_npc_zqf2013  -- 中华人民共和国证券法（2013-06-29 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa19971001  -- 中华人民共和国刑法（1997-03-14 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa19981229  -- 中华人民共和国刑法（1998-12-29 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa19991225  -- 中华人民共和国刑法（1999-12-25 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20011229  -- 中华人民共和国刑法（2001-12-29 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20021228  -- 中华人民共和国刑法（2002-12-28 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20050228  -- 中华人民共和国刑法（2005-02-28 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20060629  -- 中华人民共和国刑法（2006-06-29 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20090827  -- 中华人民共和国刑法（2009-08-27 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20110501  -- 中华人民共和国刑法（2011-02-25 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20151101  -- 中华人民共和国刑法（2015-08-29 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20171104  -- 中华人民共和国刑法（2017-11-04 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20210301  -- 中华人民共和国刑法（2020-12-26 公布，已修改）
+import LeanLawCn.History.Law.H_xingfa20240301  -- 中华人民共和国刑法（2023-12-29 公布，已修改）
+import LeanLawCn.History.CriminalLaw
 
 /-! # 旧版本
 
-被现行文件引用、后来又修订过的法律，引用方公布时施行的版本（38 份），数据库里标为“已修改”。只用来和现行版本对照。 -/
+被现行文件引用、后来又修订过的法律，引用方公布时施行的版本（66 份），数据库里标为“已修改”。只用来和现行版本对照。 -/

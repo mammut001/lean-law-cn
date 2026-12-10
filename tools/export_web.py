@@ -225,9 +225,12 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     # 被引法律的旧版本：条文页可以打开（不在文件清单里，从引用处点进来）
     current = {e.title: e.bbbs for e, _ in web["all"]}
     for e, off, d, lean in web.get("history_docs", []):
+        url = re.search(r"https?://\S+?(?=[（；，。\s]|$)", e.source) if e.source else None
+        origin = ({"kind": "npc", "url": url.group(0), "where": e.source[:e.source.find("http")].strip().removeprefix("中国人大网")} if url
+                  else {"kind": "amend", "steps": off.steps} if e.status == "由修正案推出" else {"kind": "flk"})
         _dump(pub / "docs" / f"{e.bbbs}.json",
               {**doc_json(e, off, d, None, lean, lean["ns"].replace(".", "/") + ".lean", None),
-               "current": current.get(e.title)})
+               "current": current.get(e.title), "origin": origin})
     _dump(src / "civil-code-graph.json", graph_json(cc_law))
     # 首页弧线图点开时要看的条文：引用的出处，以及单条或五条以内的被引范围
     need = set()

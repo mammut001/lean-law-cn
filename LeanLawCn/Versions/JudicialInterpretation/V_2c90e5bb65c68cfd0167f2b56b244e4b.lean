@@ -4,7 +4,7 @@ import LeanLawCn.Corpus.JudicialInterpretation.D_2c90e5bb65c68cfd0167f2b56b244e4
 import LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f
 import LeanLawCn.Corpus.Law.D_ff8081818a21dc13018b425303b7086d
 import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf856910a05
-import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf86e5b0a69
+import LeanLawCn.History.Law.H_npc_zcf1994
 
 namespace LeanLawCn.Versions.JudicialInterpretation.V_2c90e5bb65c68cfd0167f2b56b244e4b
 
@@ -36,17 +36,17 @@ theorem D_ff8081818a21dc13018b425303b7086d_a274_moved_a291 : sameText LeanLawCn.
 /-- 第274条：当时的版本和现行版本都有这一条，全文不同。 -/
 theorem D_ff8081818a21dc13018b425303b7086d_a274_changed : changedText LeanLawCn.History.Law.H_2c909fdd678bf17901678bf856910a05.articles LeanLawCn.Corpus.Law.D_ff8081818a21dc13018b425303b7086d.articles 274 = true := by decide +kernel
 
-/-- 引用《中华人民共和国仲裁法》1 处。本文件公布时施行的是2017-09-01 公布、2018-01-01 施行的版本（`LeanLawCn.History.Law.H_2c909fdd678bf17901678bf86e5b0a69`）。 -/
+/-- 引用《中华人民共和国仲裁法》1 处。本文件公布时施行的是1994-08-31 公布、1995-09-01 施行的版本（`LeanLawCn.History.Law.H_npc_zcf1994`）。 -/
 def then_D_58d7569a322b4eca9b22feaa4f5d7d4f : List Ref :=
   [{ fromArticle := 18, fromPara := 1, fromItem := 0, piece := 0, text := "《中华人民共和国仲裁法》第五十八条第一款第六项", target := .item 58 1 6 }]
 
 /-- 在当时的版本里，这些目标都找得到。 -/
-theorem then_D_58d7569a322b4eca9b22feaa4f5d7d4f_found : unresolved LeanLawCn.History.Law.H_2c909fdd678bf17901678bf86e5b0a69.skeleton then_D_58d7569a322b4eca9b22feaa4f5d7d4f = [] := by decide +kernel
+theorem then_D_58d7569a322b4eca9b22feaa4f5d7d4f_found : unresolved LeanLawCn.History.Law.H_npc_zcf1994.skeleton then_D_58d7569a322b4eca9b22feaa4f5d7d4f = [] := by decide +kernel
 
 /-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/
 theorem then_D_58d7569a322b4eca9b22feaa4f5d7d4f_quoted : allQuoted LeanLawCn.Corpus.JudicialInterpretation.D_2c90e5bb65c68cfd0167f2b56b244e4b.articles then_D_58d7569a322b4eca9b22feaa4f5d7d4f = true := by decide +kernel
 
 /-- 第58条：当时的版本和现行版本都有这一条，全文不同。 -/
-theorem D_58d7569a322b4eca9b22feaa4f5d7d4f_a58_changed : changedText LeanLawCn.History.Law.H_2c909fdd678bf17901678bf86e5b0a69.articles LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f.articles 58 = true := by decide +kernel
+theorem D_58d7569a322b4eca9b22feaa4f5d7d4f_a58_changed : changedText LeanLawCn.History.Law.H_npc_zcf1994.articles LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f.articles 58 = true := by decide +kernel
 
 end LeanLawCn.Versions.JudicialInterpretation.V_2c90e5bb65c68cfd0167f2b56b244e4b

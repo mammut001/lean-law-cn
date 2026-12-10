@@ -2,7 +2,7 @@
 
 import LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb8729950404
 import LeanLawCn.Corpus.Law.D_ff808181796a636a0179822a19640c92
-import LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6922504bf
+import LeanLawCn.History.Law.H_xingfa20090827
 
 namespace LeanLawCn.Versions.JudicialInterpretation.V_402881e45ffb5c4c015ffb8729950404
 
@@ -10,7 +10,7 @@ namespace LeanLawCn.Versions.JudicialInterpretation.V_402881e45ffb5c4c015ffb8729
 
 本文件 2010-02-02 公布。它引用的法律，现行版本是在这之后才施行的；这里拿本文件公布时施行的版本（数据库里标为“已修改”的旧版本）对照：引用的目标当时在不在，被引的那一条旧版本和现行版本全文是否相同，原文现在在哪一条。 -/
 
-/-- 引用《中华人民共和国刑法》11 处。本文件公布时施行的是2009-08-27 公布、2009-08-27 施行的版本（`LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6922504bf`）。 -/
+/-- 引用《中华人民共和国刑法》11 处。本文件公布时施行的是2009-08-27 公布、2009-08-27 施行的版本（`LeanLawCn.History.Law.H_xingfa20090827`）。 -/
 def then_D_ff808181796a636a0179822a19640c92 : List Ref :=
   [{ fromArticle := 1, fromPara := 2, fromItem := 0, piece := 1, text := "第三百六十三条第一款", target := .para 363 1 },
    { fromArticle := 1, fromPara := 3, fromItem := 0, piece := 5, text := "第三百六十三条第一款", target := .para 363 1 },
@@ -25,15 +25,15 @@ def then_D_ff808181796a636a0179822a19640c92 : List Ref :=
    { fromArticle := 7, fromPara := 2, fromItem := 0, piece := 5, text := "第三百六十三条第一款", target := .para 363 1 }]
 
 /-- 在当时的版本里，这些目标都找得到。 -/
-theorem then_D_ff808181796a636a0179822a19640c92_found : unresolved LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6922504bf.skeleton then_D_ff808181796a636a0179822a19640c92 = [] := by decide +kernel
+theorem then_D_ff808181796a636a0179822a19640c92_found : unresolved LeanLawCn.History.Law.H_xingfa20090827.skeleton then_D_ff808181796a636a0179822a19640c92 = [] := by decide +kernel
 
 /-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/
 theorem then_D_ff808181796a636a0179822a19640c92_quoted : allQuoted LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb8729950404.articles then_D_ff808181796a636a0179822a19640c92 = true := by decide +kernel
 
 /-- 第363条：当时的版本和现行版本全文一字不差。 -/
-theorem D_ff808181796a636a0179822a19640c92_a363_same : sameText LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6922504bf.articles LeanLawCn.Corpus.Law.D_ff808181796a636a0179822a19640c92.articles 363 363 = true := by decide +kernel
+theorem D_ff808181796a636a0179822a19640c92_a363_same : sameText LeanLawCn.History.Law.H_xingfa20090827.articles LeanLawCn.Corpus.Law.D_ff808181796a636a0179822a19640c92.articles 363 363 = true := by decide +kernel
 
 /-- 第364条：当时的版本和现行版本全文一字不差。 -/
-theorem D_ff808181796a636a0179822a19640c92_a364_same : sameText LeanLawCn.History.Law.H_2c909fdd678bf17901678bf6922504bf.articles LeanLawCn.Corpus.Law.D_ff808181796a636a0179822a19640c92.articles 364 364 = true := by decide +kernel
+theorem D_ff808181796a636a0179822a19640c92_a364_same : sameText LeanLawCn.History.Law.H_xingfa20090827.articles LeanLawCn.Corpus.Law.D_ff808181796a636a0179822a19640c92.articles 364 364 = true := by decide +kernel
 
 end LeanLawCn.Versions.JudicialInterpretation.V_402881e45ffb5c4c015ffb8729950404

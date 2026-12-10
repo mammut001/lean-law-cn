@@ -6,7 +6,7 @@ LawRefBook 快照只用来对比：两部法律逐条对比，全语料按标题
 
 用法：
     python3 -I tools/fetch_flk.py --corpus data/flk          # 下载全语料官方 docx（按 sources/flk/corpus.json）
-    python3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/flk-history
+    python3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/flk-history --npc data/npc
 
 生成：
     LeanLawCn/CivilCode/Text/*.lean        民法典全文（每条一个 Lean 值，款项按引用位置切片）
@@ -46,6 +46,7 @@ from cnlaw.official import load as load_official  # noqa: E402
 from cnlaw.parse import Article  # noqa: E402
 from cnlaw.repealed import citation_re, scan, date_repeals, short_name  # noqa: E402
 from cnlaw.flk_corpus import load_docs, Entry  # noqa: E402
+from cnlaw.npc import load_npc  # noqa: E402
 from export_web import export_web, law_json  # noqa: E402
 from cnlaw.refs import Ref, as_dict, art_id, set_known_laws  # noqa: E402
 from cnlaw.crossrefs import Library, XRef, aliases, mentioned_laws, resolve as resolve_cross  # noqa: E402
@@ -385,7 +386,8 @@ def doc_value(title: str, category: str, published: str, effective: str, status:
     ]
 
 
-def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None) -> list[str]:
+def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None,
+             split: list[Ref] | None = None, note: str | None = None) -> list[str]:
     """一份文件一个模块：全文、骨架、引用和定理。rs 为 None 表示不检查引用。返回定理名（不带命名空间）。
     mod：模块名（不带 LeanLawCn.），默认是全语料里的位置；旧版本放在 History 下。"""
     mod = mod or corpus_ns(e)
@@ -395,11 +397,11 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None
     ok = [r for r in internal if d.check(r)]
     bad = [r for r in internal if not d.check(r)]
     by_art = defaultdict(list)
-    for r in rs or []:   # 外部引用也切片，跨法律引用的定理要用
+    for r in (rs or []) + (split or []):   # 外部引用也切片，跨法律引用的定理要用；split：旧版本按现行版本切片
         by_art[(r.from_article, r.from_suffix)].append(r)
     notes = []
     if history:
-        notes.append("数据库里标为“已修改”的旧版本，只用来对照：引用它的文件公布时，施行的是这个版本。")
+        notes.append(note or "数据库里标为“已修改”的旧版本，只用来对照：引用它的文件公布时，施行的是这个版本。")
     if not d.articles:
         notes.append("全文不分条，放在 `preamble` 里。")
     elif history:
@@ -414,7 +416,9 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None
     lines = [HEADER, "import LeanLawCn.Kernel\n", f"namespace {ns}\n",
              f"/-! # {comment(e.title)}\n\n{e.group}。{comment(e.issuer)}，{e.published} 公布，"
              f"{e.effective + ' 施行' if e.effective else '数据库未标注施行日期'}；{e.status}。\n\n"
-             f"文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `{e.bbbs}` 的官方 docx，SHA-256 `{e.sha256}`。"
+             + (f"文本来源：{e.source}；各页 HTML 按页序接起来的 SHA-256 `{e.sha256}`。" if e.source
+                else f"文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `{e.bbbs}` 的官方 docx，SHA-256 `{e.sha256}`。"
+                if e.sha256 else "文本来源：国家法律法规数据库（flk.npc.gov.cn）里的官方 docx，推法见下。")
              + "".join("\n\n" + n for n in notes) + " -/\n"]
     thms: list[str] = []
     piece_of = {}
@@ -696,7 +700,66 @@ def pick_version(olds: list, cur: tuple, when: str, t, events: list[str]):
     return v
 
 
-def gen_versions(docs, hist) -> dict:
+CRIMINAL = "中华人民共和国刑法"
+CRIMINAL_BASE = "2c909fdd678bf17901678bf6922504bf"       # 数据库里 2009 年的刑法：1997 年文本加上 2009 年决定改的用词
+DECISION_2009 = "ff808081777d0c940177846af9b508e8"       # 全国人大常委会关于修改部分法律的决定（2009）
+CRIMINAL_STEPS = [                                        # 按时间顺序：修改刑法条文的决定和修正案
+    "2c909fdd678bf17901678bf683480451",   # 关于惩治骗购外汇、逃汇和非法买卖外汇犯罪的决定（1998）
+    "2c909fdd678bf17901678bf683f9045b", "2c909fdd678bf17901678bf6887d0465", "2c909fdd678bf17901678bf688fb046f",
+    "2c909fdd678bf17901678bf6897b0479", "2c909fdd678bf17901678bf68a0e0483", "2c909fdd678bf17901678bf68a8f048d",
+    "2c909fdd678bf17901678bf68b460497",   # 修正案（一）～（七）
+    DECISION_2009,                        # "征用"改为"征收、征用"（第三百八十一条、第四百一十条）
+    "2c909fdd678bf17901678bf68be604a1", "2c909fdd678bf17901678bf690bb04ab", "2c909fdd678bf17901678bf691ac04b5",
+    "ff808081752b7d430176a8a177e9358b", "ff8081818c3ce31f018cb6a6bc412f55",   # 修正案（八）～（十二）
+]
+
+
+def criminal_versions(docs, hist, flk: Path):
+    """由数据库 2009 年的刑法和各次修改推出各版刑法。返回 ([(Entry, off, Doc)], 说明, 与现行文本不同的条)。"""
+    from types import SimpleNamespace
+    from cnlaw.amend import Amender, fix_base, read_ops, substitute
+    from cnlaw.parse import Book
+    import copy
+    entry = {e.bbbs: e for e, _ in docs}
+    base_off = next(off for e, off in hist if e.bbbs == CRIMINAL_BASE)
+    base = Doc(base_off.books[0])
+    notes = fix_base(base.articles)
+    am = Amender(substitute(base.articles, (381, 410), "征收、征用", "征用"))
+    notes.append("1997 年文本：把数据库 2009 年版本第三百八十一条、第四百一十条里的“征收、征用”换回“征用”"
+                 "（2009 年《关于修改部分法律的决定》做的是反过来的替换）")
+    versions, steps = [], []
+
+    def snap(pub: str, eff: str) -> None:
+        e = Entry(f"xingfa{eff.replace('-', '')}", CRIMINAL, "法律", "法律", "全国人民代表大会", pub, eff,
+                  "由修正案推出", "")
+        book = Book(CRIMINAL, "", [], base.raw.headings, copy.deepcopy(am.arts), "reconstructed")
+        off = SimpleNamespace(preamble=[], appendix=[], tables=[], books=[book], steps=list(steps))
+        versions.append((e, off, Doc(book)))
+
+    snap("1997-03-14", "1997-10-01")
+    for b in CRIMINAL_STEPS:
+        e = entry[b]
+        if b == DECISION_2009:
+            am.arts = substitute(am.arts, (381, 410), "征用", "征收、征用")
+        else:
+            for op in read_ops(flk / f"{b}.docx"):
+                am.apply(op)
+        steps.append(e.title)
+        snap(e.published, e.effective or e.published)
+    cur = next(WEB["lean_refs"][e.bbbs][0] for e, _ in docs if e.title == CRIMINAL)
+    v2021 = next(d for e, _, d in versions if e.effective == "2021-03-01")
+    full = lambda a: [(p.text, p.items) for p in a.paras]
+    want = {(a.num, a.suffix): a for a in cur.articles}
+    got = {(a.num, a.suffix): a for a in v2021.articles}
+    assert list(want) == list(got), "推出的条号和现行文本不一致"
+    diff = [k for k in want if full(want[k]) != full(got[k])]
+    v2024 = {(a.num, a.suffix): a for a in versions[-1][2].articles}
+    assert list(want) == list(v2024)
+    a12 = [k for k in want if full(want[k]) != full(v2024[k])]
+    return versions, notes, diff, a12
+
+
+def gen_versions(docs, hist, flk: Path) -> dict:
     """被引法律在引用之后修订过的，拿引用方公布时施行的旧版本对照。
     旧版本写成 LeanLawCn/History/<类别>/H_<编号>.lean；每份引用方一个 LeanLawCn/Versions/<类别>/V_<编号>.lean：
     引用目标在旧版本里找得到（或找不到）、被引那一条旧版本和现行版本全文相同、不同或者挪到了哪一条。"""
@@ -705,9 +768,17 @@ def gen_versions(docs, hist) -> dict:
     by_title = defaultdict(list)
     hdoc = {}
     for e, off in hist:
+        if e.title == CRIMINAL:
+            continue                  # 数据库 2009 年的刑法没有并入修正案，不是当时施行的文本；用推出来的各版
         d = Doc(off.books[0])
         by_title[e.title].append((e, d))
         hdoc[e.bbbs] = (e, off, d)
+    crim, crim_notes, crim_diff, crim_a12 = criminal_versions(docs, hist, flk)
+    cur_crim = next(e for e, _ in docs if e.title == CRIMINAL)
+    for e, off, d in crim:
+        hdoc[e.bbbs] = (e, off, d)
+        if e.effective < cur_crim.effective:      # 现行版本之前的才是旧版本
+            by_title[CRIMINAL].append((e, d))
     comps: dict = {}
     events = {}
     results: dict[str, list] = {}   # 引用方 -> [(XRef, 旧版本 Entry 或 None, Match)]
@@ -717,7 +788,8 @@ def gen_versions(docs, hist) -> dict:
             if x.status not in ("ok", "missing") or not newer(x, citing):
                 continue
             if x.cited.title not in events:
-                events[x.cited.title] = amend_events(x.cited.title, [e for e, _ in docs])
+                # 刑法的各版是推出来的，已经包含每一次修改
+                events[x.cited.title] = [] if x.cited.title == CRIMINAL else amend_events(x.cited.title, [e for e, _ in docs])
             got = pick_version(by_title.get(x.cited.title, []), (x.cited, cur_doc[x.cited.bbbs]), citing.published,
                                x.target, events[x.cited.title])
             if isinstance(got, str):
@@ -732,13 +804,24 @@ def gen_versions(docs, hist) -> dict:
     for sub in ("History", "Versions"):
         if (ROOT / "LeanLawCn" / sub).exists():
             shutil.rmtree(ROOT / "LeanLawCn" / sub)
-    used = sorted({o.bbbs for rs in results.values() for _, o, _ in rs if o is not None})
+    v2021 = next(e.bbbs for e, _, _ in crim if e.effective == "2021-03-01")
+    v2024 = next(e.bbbs for e, _, _ in crim if e.effective == "2024-03-01")
+    used = sorted({o.bbbs for rs in results.values() for _, o, _ in rs if o is not None} | {v2021, v2024})
     h_imports, v_imports = [], []
     history_ns = {}
+    cur_refs = WEB["lean_refs"][cur_crim.bbbs][1]
     for ob in used:
         e, off, d = hdoc[ob]
         mod = f"History.{LEAN_DIRS[e.group]}.H_{ob}"
-        thms = emit_doc(e, off, d, None, mod)
+        note = None
+        if e.source:
+            note = ("国家法律法规数据库没有收这一版，文本取自中国人大网（见上）；网页文字的整理办法见 tools/cnlaw/npc.py。"
+                    "只用来对照：引用它的文件公布时，施行的是这个版本。")
+        if e.status == "由修正案推出":
+            note = (f"不是数据库里的文件：由数据库 2009 年的刑法文本，依次用上{('、'.join(off.steps) or '（没有修改）')}推出，"
+                    f"{e.effective} 起施行的文本。推法见 tools/cnlaw/amend.py。")
+        split = [r for r in cur_refs if (r.from_article, r.from_suffix) not in crim_diff] if ob == v2021 else None
+        thms = emit_doc(e, off, d, None, mod, split, note)
         history_ns[ob] = f"LeanLawCn.{mod}"
         h_imports.append(f"import LeanLawCn.{mod}  -- {comment(e.title)}（{e.published} 公布，已修改）")
         WEB.setdefault("history_docs", []).append((e, off, d, {"ns": f"LeanLawCn.{mod}", "theorems": thms}))
@@ -824,6 +907,41 @@ def gen_versions(docs, hist) -> dict:
         v_imports.append(f"import LeanLawCn.{mod}  -- {comment(citing.title)}（{citing.published}）")
         WEB.setdefault("version_modules", {})[b] = {"ns": f"LeanLawCn.{mod}", "theorems": thms}
 
+    # 推出来的 2021 年刑法与数据库现行文本逐条对照
+    cur_ns = f"LeanLawCn.{corpus_ns(cur_crim)}"
+    h21 = history_ns[v2021]
+    excl = " && ".join(f"a.id != {art_id(*k)}" for k in crim_diff) or "true"
+    h24 = history_ns[v2024]
+    lines = [HEADER, f"import {h21}", f"import {h24}", f"import {cur_ns}", "", "namespace LeanLawCn.History.CriminalLaw\n",
+             "/-! # 推出来的刑法和数据库现行文本\n\n数据库里的刑法只有 2009 年版本（1997 年文本加上 2009 年决定改的用词，"
+             "没有并入修正案）和现行版本。由 2009 年版本依次用上 1998 年的决定、刑法修正案（一）至（十一）和 2009 年的决定，"
+             f"推出 2021 年 3 月 1 日起施行的文本（`{h21}`），与数据库现行文本（`{cur_ns}`）逐条对照。 -/\n",
+             "/-- 一条的条号和各款各项（切片相同才相等）。 -/\n"
+             "def shape (a : Article) : ArtId × List (List String × List (List String)) :=\n"
+             "  (a.id, a.paras.map (fun p => (p.pieces, p.items)))\n",
+             f"/-- 除了{'、'.join(f'第{k[0]}条' for k in crim_diff) or '（没有例外）'}，推出来的每一条都与数据库现行文本一字不差。 -/\n"
+             f"theorem same_as_current : ({h21}.articles.filter (fun a => {excl})).map shape =\n"
+             f"    ({cur_ns}.articles.filter (fun a => {excl})).map shape := by decide +kernel\n"]
+    thms = ["same_as_current", "amendment12"]
+    a12 = [art_id(*k) for k in crim_a12]
+    lines.append("/-- 两个版本逐条对照（条的顺序相同时），条号或全文不同的条。 -/\n"
+                 "def diffIds (old new : List Article) : List ArtId :=\n"
+                 "  ((old.zip new).filter (fun p => p.1.id != p.2.id || p.1.full != p.2.full)).map (·.1.id)\n")
+    lines.append(f"/-- 再用上刑法修正案（十二），2024 年 3 月 1 日起施行的文本（`{h24}`）和数据库现行文本比，"
+                 f"不同的是这几条：除了第190条，都是修正案（十二）改的。数据库的现行文本没有并入修正案（十二）。 -/\n"
+                 f"theorem amendment12 : diffIds {cur_ns}.articles {h24}.articles = [{', '.join(a12)}] := by decide +kernel\n")
+    for k in crim_diff:
+        lines.append(f"/-- 第{k[0]}条：推出来的和数据库现行文本不同。 -/\n"
+                     f"theorem differs_{k[0]} : changedText {h21}.articles {cur_ns}.articles {art_id(*k)} = true"
+                     " := by decide +kernel\n")
+        thms.append(f"differs_{k[0]}")
+    lines.append("end LeanLawCn.History.CriminalLaw\n")
+    write(ROOT / "LeanLawCn" / "History" / "CriminalLaw.lean", "\n".join(lines))
+    THEOREMS.extend(f"LeanLawCn.History.CriminalLaw.{t}" for t in thms)
+    h_imports.append("import LeanLawCn.History.CriminalLaw")
+    WEB["criminal"] = {"notes": crim_notes, "diff": [list(k) for k in crim_diff], "amendment12": [list(k) for k in crim_a12],
+                       "versions": [{"id": e.bbbs, "published": e.published, "effective": e.effective,
+                                     "steps": off.steps} for e, off, _ in crim]}
     write(ROOT / "LeanLawCn" / "History.lean", "\n".join([
         HEADER.rstrip(), *h_imports, "",
         f"/-! # 旧版本\n\n被现行文件引用、后来又修订过的法律，引用方公布时施行的版本（{len(h_imports)} 份），"
@@ -1025,6 +1143,8 @@ def main() -> None:
     ap.add_argument("--lawrefbook", required=True, type=Path, help="LawRefBook 法律文本解压目录（只用于对比）")
     ap.add_argument("--history", required=True, type=Path,
                     help="被引法律旧版本的官方 docx 目录（tools/fetch_flk.py --history 下载）")
+    ap.add_argument("--npc", required=True, type=Path,
+                    help="数据库没有的旧版本：中国人大网网页目录（tools/fetch_npc.py 下载）")
     args = ap.parse_args()
     src = args.lawrefbook
     (ROOT / "results").mkdir(exist_ok=True)
@@ -1078,7 +1198,10 @@ def main() -> None:
         "lawrefbook_vs_official_catalogue": compare_catalogues([e for e, _ in docs], corpus_meta["repealed"], src),
     }
     summary["cross_law"] = gen_crossrefs(docs, corpus_meta["repealed"])
-    summary["cross_law_versions"] = gen_versions(docs, load_docs(ROOT / "sources" / "flk" / "history.json", args.history))
+    hist = load_docs(ROOT / "sources" / "flk" / "history.json", args.history)
+    if args.npc:
+        hist += load_npc(ROOT / "sources" / "npc" / "history.json", args.npc)
+    summary["cross_law_versions"] = gen_versions(docs, hist, args.flk)
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     version = lambda m: {k: m[k] for k in ("title", "published", "effective", "status", "detail_url", "sha256")}

@@ -365,9 +365,15 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
       <p className="text-[0.9375rem] text-ink-2">
         {doc.group === doc.category ? doc.group : `${doc.group}（${doc.category}）`}，{doc.issuer}，{doc.published} 公布，{eff}，
         {doc.status}。
-        <a className="ml-2 text-ink underline underline-offset-4" href={flkDetail(doc.title, doc.id)} target="_blank" rel="noreferrer">
-          数据库原文
-        </a>
+        {doc.origin?.kind === "npc" ? (
+          <a className="ml-2 text-ink underline underline-offset-4" href={doc.origin.url} target="_blank" rel="noreferrer">
+            中国人大网原文
+          </a>
+        ) : doc.origin?.kind !== "amend" ? (
+          <a className="ml-2 text-ink underline underline-offset-4" href={flkDetail(doc.title, doc.id)} target="_blank" rel="noreferrer">
+            数据库原文
+          </a>
+        ) : null}
         {file && (
           <a
             className="ml-3 text-ink underline underline-offset-4"
@@ -381,7 +387,12 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
       </p>
       {doc.current !== undefined && (
         <p className="text-[0.9375rem] text-zhu-2">
-          这是数据库里标为“已修改”的旧版本，只用来对照：引用它的文件公布时，施行的是这一版。
+          {doc.origin?.kind === "npc"
+            ? `国家法律法规数据库没有收这一版，文本取自中国人大网（${doc.origin.where}）。`
+            : doc.origin?.kind === "amend"
+              ? `数据库里没有这一版：由数据库 2009 年的刑法文本依次用上${doc.origin.steps.length ? ` ${doc.origin.steps.length} 次修改（最后一次是${doc.origin.steps[doc.origin.steps.length - 1]}）` : "（没有修改，即 1997 年文本）"}推出。`
+              : "这是数据库里标为“已修改”的旧版本。"}
+          只用来对照：引用它的文件公布时，施行的是这一版。
           {doc.current && (
             <Link href={`/explore?doc=${doc.current}`} className="ml-1 text-ink underline underline-offset-4">
               看现行版本
