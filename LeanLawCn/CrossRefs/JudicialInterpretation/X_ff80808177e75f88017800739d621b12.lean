@@ -1,7 +1,7 @@
 -- 本文件由 tools/build.py 生成，请勿手改。
 
 import LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e75f88017800739d621b12
-import LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f
+import LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf64f28039d
 import LeanLawCn.Corpus.Law.D_ff8081818a21dc13018b425303b7086d
 import LeanLawCn.LaborContractLaw.Skeleton
 
@@ -34,31 +34,22 @@ theorem to_LaborContractLaw_found : unresolved LeanLawCn.LaborContractLaw.skelet
 /-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/
 theorem to_LaborContractLaw_quoted : allQuoted LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e75f88017800739d621b12.articles to_LaborContractLaw = true := by decide +kernel
 
-/-- 引用《中华人民共和国仲裁法》（`LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f`，2026-03-01 施行的现行文本）7 处，都找得到。其中 7 处：这个现行版本是在本文件公布之后才施行的。 -/
-def to_D_58d7569a322b4eca9b22feaa4f5d7d4f : List Ref :=
+/-- 引用《中华人民共和国劳动争议调解仲裁法》（`LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf64f28039d`，2008-05-01 施行的现行文本）8 处，都找得到。 -/
+def to_D_2c909fdd678bf17901678bf64f28039d : List Ref :=
   [{ fromArticle := 13, fromPara := 1, fromItem := 0, piece := 3, text := "第十六条", target := .article 16 },
    { fromArticle := 13, fromPara := 3, fromItem := 0, piece := 1, text := "第十六条", target := .article 16 },
+   { fromArticle := 19, fromPara := 1, fromItem := 0, piece := 1, text := "第四十七条第一项", target := .itemOfArticle 47 1 },
    { fromArticle := 21, fromPara := 1, fromItem := 0, piece := 1, text := "第四十八条", target := .article 48 },
    { fromArticle := 21, fromPara := 1, fromItem := 0, piece := 3, text := "第四十九条", target := .article 49 },
    { fromArticle := 22, fromPara := 1, fromItem := 0, piece := 1, text := "第四十九条", target := .article 49 },
    { fromArticle := 51, fromPara := 1, fromItem := 0, piece := 1, text := "第十条", target := .article 10 },
    { fromArticle := 51, fromPara := 2, fromItem := 0, piece := 1, text := "第十条", target := .article 10 }]
 
-/-- 《中华人民共和国仲裁法》现行文本里，这些目标都找得到。 -/
-theorem to_D_58d7569a322b4eca9b22feaa4f5d7d4f_found : unresolved LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f.skeleton to_D_58d7569a322b4eca9b22feaa4f5d7d4f = [] := by decide +kernel
+/-- 《中华人民共和国劳动争议调解仲裁法》现行文本里，这些目标都找得到。 -/
+theorem to_D_2c909fdd678bf17901678bf64f28039d_found : unresolved LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf64f28039d.skeleton to_D_2c909fdd678bf17901678bf64f28039d = [] := by decide +kernel
 
 /-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/
-theorem to_D_58d7569a322b4eca9b22feaa4f5d7d4f_quoted : allQuoted LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e75f88017800739d621b12.articles to_D_58d7569a322b4eca9b22feaa4f5d7d4f = true := by decide +kernel
-
-/-- 引用《中华人民共和国仲裁法》（`LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f`，2026-03-01 施行的现行文本）1 处，都找不到。其中 1 处：这个现行版本是在本文件公布之后才施行的。 -/
-def to_D_58d7569a322b4eca9b22feaa4f5d7d4f_missing : List Ref :=
-  [{ fromArticle := 19, fromPara := 1, fromItem := 0, piece := 1, text := "第四十七条第一项", target := .itemOfArticle 47 1 }]
-
-/-- 《中华人民共和国仲裁法》现行文本里，这些目标都找不到。 -/
-theorem to_D_58d7569a322b4eca9b22feaa4f5d7d4f_missing_none : noneResolve LeanLawCn.Corpus.Law.D_58d7569a322b4eca9b22feaa4f5d7d4f.skeleton to_D_58d7569a322b4eca9b22feaa4f5d7d4f_missing = true := by decide +kernel
-
-/-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/
-theorem to_D_58d7569a322b4eca9b22feaa4f5d7d4f_missing_quoted : allQuoted LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e75f88017800739d621b12.articles to_D_58d7569a322b4eca9b22feaa4f5d7d4f_missing = true := by decide +kernel
+theorem to_D_2c909fdd678bf17901678bf64f28039d_quoted : allQuoted LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e75f88017800739d621b12.articles to_D_2c909fdd678bf17901678bf64f28039d = true := by decide +kernel
 
 /-- 引用《中华人民共和国民事诉讼法》（`LeanLawCn.Corpus.Law.D_ff8081818a21dc13018b425303b7086d`，2024-01-01 施行的现行文本）1 处，都找得到。其中 1 处：这个现行版本是在本文件公布之后才施行的。 -/
 def to_D_ff8081818a21dc13018b425303b7086d : List Ref :=

@@ -157,6 +157,29 @@ def allQuoted (arts : List Article) (refs : List Ref) : Bool :=
 def noneResolve (k : Skeleton) (refs : List Ref) : Bool :=
   refs.all (fun r => !r.target.resolves k)
 
+/-! ## 对照两个版本 -/
+
+/-- 一款的全文：切开的片连起来；各项同样。 -/
+def Para.full (p : Para) : String × List String := (String.join p.pieces, p.items.map String.join)
+
+/-- 一条的全文（不含所在的编章节），用来比较两个版本。 -/
+def Article.full (a : Article) : List (String × List String) := a.paras.map Para.full
+
+/-- 按条号找一条。 -/
+def findArticle (arts : List Article) (a : ArtId) : Option Article := arts.find? (·.id == a)
+
+/-- 旧版本的第 a 条和新版本的第 b 条都在，而且全文一字不差。 -/
+def sameText (old new : List Article) (a b : ArtId) : Bool :=
+  match findArticle old a, findArticle new b with
+  | some x, some y => x.full == y.full
+  | _, _ => false
+
+/-- 两个版本都有第 a 条，但全文不同。 -/
+def changedText (old new : List Article) (a : ArtId) : Bool :=
+  match findArticle old a, findArticle new a with
+  | some x, some y => x.full != y.full
+  | _, _ => false
+
 /-- 一份文件：题目、类别、日期、时效性和正文。
 `preamble` 是第一条之前的文字（序言、公告，或者不分条的决定全文），`appendix` 是附件。
 日期写成 `YYYY-MM-DD`，与国家法律法规数据库一致。 -/

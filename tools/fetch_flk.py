@@ -5,6 +5,8 @@
     python3 -I tools/fetch_flk.py --write               # 同上，有变化时覆盖并更新 manifest.json
     python3 -I tools/fetch_flk.py --corpus data/flk     # 按 sources/flk/corpus.json 下载全语料，并核对 SHA-256
     python3 -I tools/fetch_flk.py --refresh data/flk    # 重新列出数据库的现行文件，全部下载，重写 corpus.json
+    python3 -I tools/fetch_flk.py --history data/flk-history          # 按 sources/flk/history.json 下载旧版本并核对
+    python3 -I tools/fetch_flk.py --history-refresh data/flk-history  # 重新列出被引法律的旧版本，下载，重写 history.json
 
 用的是数据库网页自己调用的同一组请求：
     /law-search/search/list                              按分类列出文件（编号、标题、日期、时效性）
@@ -17,6 +19,7 @@
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import sys
@@ -38,6 +41,8 @@ from cnlaw.repealed import repealed_titles  # noqa: E402
 FLK = "https://flk.npc.gov.cn"
 MANIFEST = ROOT / "sources" / "flk" / "manifest.json"
 CORPUS = ROOT / "sources" / "flk" / "corpus.json"
+HISTORY = ROOT / "sources" / "flk" / "history.json"
+CROSS = ROOT / "results" / "cross_law_references.csv"
 UA = {"User-Agent": "lean-law-cn/fetch_flk"}
 
 
@@ -146,6 +151,24 @@ def corpus_manifest(rows: list[dict], digests: dict[str, str], retrieved: str) -
             "repealed": repealed_titles(rows)}
 
 
+def history_manifest(rows: list[dict], digests: dict[str, str], retrieved: str) -> dict:
+    """被其他文件引用的法律，数据库里标为"已修改"的旧版本。"""
+    docs = [{"bbbs": r["bbbs"], "title": r["title"], "group": r["group"], "category": r["flxz"] or "",
+             "issuer": r["zdjgName"] or "", "published": r["gbrq"] or "", "effective": r["sxrq"] or "",
+             "status": STATUS.get(str(r["sxx"]), ""), "sha256": digests[r["bbbs"]]}
+            for r in sorted(rows, key=lambda r: (r["title"], r["sxrq"] or r["gbrq"] or ""))]
+    return {"source": "国家法律法规数据库 flk.npc.gov.cn：被现行文件引用的法律、法规（results/cross_law_references.csv）"
+                      "标为已修改的旧版本，用来对照引用方公布时被引法律的条文",
+            "retrieved": retrieved,
+            "download": "python3 -I tools/fetch_flk.py --history <目录>",
+            "documents": docs}
+
+
+def cited_titles() -> set[str]:
+    with open(CROSS, encoding="utf-8") as f:
+        return {r["被引文件"] for r in csv.DictReader(f) if r["结果"] in ("ok", "missing")}
+
+
 def main() -> None:
     args = sys.argv[1:]
     if "--corpus" in args:
@@ -155,6 +178,21 @@ def main() -> None:
         got = download_many(list(want), folder, want)
         bad = [b for b in want if got.get(b) != want[b]]
         print(f"{len(want)} 份，{len(want) - len(bad)} 份与清单一致" + (f"，{len(bad)} 份不一致（数据库可能更新了，可用 --refresh）" if bad else ""))
+    elif "--history" in args:
+        folder = Path(args[args.index("--history") + 1])
+        data = json.loads(HISTORY.read_text(encoding="utf-8"))
+        want = {d["bbbs"]: d["sha256"] for d in data["documents"]}
+        got = download_many(list(want), folder, want)
+        bad = [b for b in want if got.get(b) != want[b]]
+        print(f"{len(want)} 份旧版本，{len(want) - len(bad)} 份与清单一致" + (f"，{len(bad)} 份不一致" if bad else ""))
+    elif "--history-refresh" in args:
+        folder = Path(args[args.index("--history-refresh") + 1])
+        cited = cited_titles()
+        rows = [r for r in list_all() if r["title"] in cited and str(r["sxx"]) == "2"]
+        digests = download_many([r["bbbs"] for r in rows], folder)
+        HISTORY.write_text(json.dumps(history_manifest(rows, digests, date.today().isoformat()),
+                                      ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"被引法律的旧版本 {len(rows)} 份，清单已写入 {HISTORY.relative_to(ROOT)}")
     elif "--refresh" in args:
         folder = Path(args[args.index("--refresh") + 1])
         rows = list_all()

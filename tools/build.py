@@ -6,7 +6,7 @@ LawRefBook 快照只用来对比：两部法律逐条对比，全语料按标题
 
 用法：
     python3 -I tools/fetch_flk.py --corpus data/flk          # 下载全语料官方 docx（按 sources/flk/corpus.json）
-    python3 -I tools/build.py --flk data/flk --lawrefbook data/laws
+    python3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/flk-history
 
 生成：
     LeanLawCn/CivilCode/Text/*.lean        民法典全文（每条一个 Lean 值，款项按引用位置切片）
@@ -17,6 +17,9 @@ LawRefBook 快照只用来对比：两部法律逐条对比，全语料按标题
     LeanLawCn/Corpus.lean                  导入全部这些模块
     LeanLawCn/CrossRefs/<类别>/X_<编号>.lean 法律之间的引用：在被引法律现行文本里找得到、找不到的定理
     results/cross_law_references.csv       法律之间的引用，逐处
+    LeanLawCn/History/<类别>/H_<编号>.lean    被引法律的旧版本（引用方公布时施行的那一版）
+    LeanLawCn/Versions/<类别>/V_<编号>.lean   对照旧版本：目标当时在不在，被引那一条现在是否相同、挪到了哪里
+    results/cross_law_versions.csv         对照旧版本，逐处
     Audit.lean                             打印全部定理用到的公理
     results/*.csv, results/summary.json
 
@@ -45,7 +48,9 @@ from cnlaw.repealed import citation_re, scan, date_repeals, short_name  # noqa: 
 from cnlaw.flk_corpus import load_docs, Entry  # noqa: E402
 from export_web import export_web, law_json  # noqa: E402
 from cnlaw.refs import Ref, as_dict, art_id, set_known_laws  # noqa: E402
-from cnlaw.crossrefs import Library, XRef, aliases, resolve as resolve_cross  # noqa: E402
+from cnlaw.crossrefs import Library, XRef, aliases, mentioned_laws, resolve as resolve_cross  # noqa: E402
+from cnlaw.versions import Comparer, Match  # noqa: E402
+from cnlaw.refs import resolves  # noqa: E402
 from cnlaw.parse import NUM  # noqa: E402
 import re  # noqa: E402
 
@@ -352,9 +357,12 @@ def doc_value(title: str, category: str, published: str, effective: str, status:
     ]
 
 
-def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None) -> list[str]:
-    """一份文件一个模块：全文、骨架、引用和定理。rs 为 None 表示不检查引用。返回定理名（不带命名空间）。"""
-    ns = f"LeanLawCn.{corpus_ns(e)}"
+def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None) -> list[str]:
+    """一份文件一个模块：全文、骨架、引用和定理。rs 为 None 表示不检查引用。返回定理名（不带命名空间）。
+    mod：模块名（不带 LeanLawCn.），默认是全语料里的位置；旧版本放在 History 下。"""
+    mod = mod or corpus_ns(e)
+    history = mod.startswith("History.")
+    ns = f"LeanLawCn.{mod}"
     internal = [r for r in rs if r.kind != "external"] if rs is not None else []
     ok = [r for r in internal if d.check(r)]
     bad = [r for r in internal if not d.check(r)]
@@ -362,8 +370,12 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None) -> list[str]:
     for r in rs or []:   # 外部引用也切片，跨法律引用的定理要用
         by_art[(r.from_article, r.from_suffix)].append(r)
     notes = []
+    if history:
+        notes.append("数据库里标为“已修改”的旧版本，只用来对照：引用它的文件公布时，施行的是这个版本。")
     if not d.articles:
         notes.append("全文不分条，放在 `preamble` 里。")
+    elif history:
+        pass
     elif rs is None:
         notes.append("这是修正、修改或者授权、批准一类的文件：条文里的“第X条”说的是被修改的法律，不按本文件检查引用。")
     else:
@@ -442,7 +454,7 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None) -> list[str]:
     lines += doc_value(e.title, e.category, e.published, e.effective, e.status, off.preamble, off.appendix,
                        bool(d.articles))
     lines.append(f"end {ns}\n")
-    write(ROOT / "LeanLawCn" / Path(*corpus_ns(e).split(".")).with_suffix(".lean"), "\n".join(lines))
+    write(ROOT / "LeanLawCn" / Path(*mod.split(".")).with_suffix(".lean"), "\n".join(lines))
     THEOREMS.extend(f"{ns}.{t}" for t in thms)
     PIECES[e.bbbs] = piece_of
     return thms
@@ -520,7 +532,8 @@ def gen_crossrefs(docs, repealed: list[dict]) -> dict:
                 segs[(a.num, a.suffix, k, 0)] = para.text
                 for j, it in enumerate(para.items, 1):
                     segs[(a.num, a.suffix, k, j)] = it
-        xs = resolve_cross(e, rs, segs, lib, D, aliases(list(off.preamble) + list(segs.values())))
+        texts = list(off.preamble) + list(segs.values())
+        xs = resolve_cross(e, rs, segs, lib, D, aliases(texts), mentioned_laws(texts))
         if not xs:
             continue
         assert e.bbbs not in MODELED, "民法典、劳动合同法没有法律之间的引用；有了要在 emit_law 里切片"
@@ -606,6 +619,208 @@ def gen_crossrefs(docs, repealed: list[dict]) -> dict:
                     "说明"])
         w.writerows(rows)
     WEB["cross"] = xs_by_doc
+    return stats
+
+
+VERSION_STATUS = {
+    "same": "条文一字不差", "cosmetic": "只差标点、空格", "revised": "同一条，内容改过",
+    "moved": "原文一字不差，挪到了另一条", "moved_revised": "原文改写后，最像另一条（程序估计）",
+    "replaced": "同一个条号现在是别的内容", "deleted": "现行版本没有这一条，原文也找不到相近的",
+    "then_missing": "当时的版本里也没有这个目标", "range": "条的范围，不逐条对照", "no_old": "数据库里没有当时的版本",
+    "published_before": "引用方公布时，现行版本已经公布（尚未施行），引的就是现行版本",
+}
+
+
+def amend_events(title: str, corpus: list[Entry]) -> list[str]:
+    """数据库版本以外的修改：刑法修正案，以及标题里写明"修改《某法》"的决定。返回公布日期
+    （公布了、还没施行的修改，引用方也可能是照着它写的）。"""
+    short = short_name(title)
+    out = []
+    for e in corpus:
+        t = short_name(e.title)
+        if e.group == "修正案" and t.startswith(short + "修正案"):
+            out.append(e.published)
+        elif e.group.startswith("有关") and re.search(rf"修改《{re.escape(short)}》", t):
+            out.append(e.published)
+    return out
+
+
+def pick_version(olds: list, cur: tuple, when: str, t, events: list[str]):
+    """引用方公布那天（when）它引的是被引法律的哪一版。olds: [(Entry, Doc)] 旧版本；cur: (Entry, Doc) 现行版本。
+    返回 (Entry, Doc) 或者状态字符串 published_before / no_old。"""
+    eff = lambda v: v[0].effective or v[0].published
+    res = lambda v: resolves(t, v[1].shapes, v[1].n_books, v[1].sections)
+    allv = olds + [cur]
+    pub = [v for v in allv if v[0].published <= when]
+    v_pub = max(pub, key=lambda v: v[0].published) if pub else None
+    in_force = [v for v in olds if eff(v) <= when]
+    v_eff = max(in_force, key=eff) if in_force else None
+    if v_pub is cur and res(cur):
+        return "published_before"
+    v = v_eff
+    if v_pub is not None and v_pub is not cur and v_pub is not v_eff and res(v_pub) and (v_eff is None or not res(v_eff)):
+        v = v_pub
+    if v is None:
+        return "no_old"
+    # 数据库没收的修改（刑法修正案、修改决定）发生在这一版之后、引用之前：这一版当时已经不是现行的
+    if any(eff(v) < d <= when for d in events):
+        return "no_old"
+    return v
+
+
+def gen_versions(docs, hist) -> dict:
+    """被引法律在引用之后修订过的，拿引用方公布时施行的旧版本对照。
+    旧版本写成 LeanLawCn/History/<类别>/H_<编号>.lean；每份引用方一个 LeanLawCn/Versions/<类别>/V_<编号>.lean：
+    引用目标在旧版本里找得到（或找不到）、被引那一条旧版本和现行版本全文相同、不同或者挪到了哪一条。"""
+    entry = {e.bbbs: e for e, _ in docs}
+    cur_doc = {e.bbbs: WEB["lean_refs"][e.bbbs][0] for e, _ in docs}
+    by_title = defaultdict(list)
+    hdoc = {}
+    for e, off in hist:
+        d = Doc(off.books[0])
+        by_title[e.title].append((e, d))
+        hdoc[e.bbbs] = (e, off, d)
+    comps: dict = {}
+    events = {}
+    results: dict[str, list] = {}   # 引用方 -> [(XRef, 旧版本 Entry 或 None, Match)]
+    for b, xs in WEB["cross"].items():
+        citing = entry[b]
+        for x in xs:
+            if x.status not in ("ok", "missing") or not newer(x, citing):
+                continue
+            if x.cited.title not in events:
+                events[x.cited.title] = amend_events(x.cited.title, [e for e, _ in docs])
+            got = pick_version(by_title.get(x.cited.title, []), (x.cited, cur_doc[x.cited.bbbs]), citing.published,
+                               x.target, events[x.cited.title])
+            if isinstance(got, str):
+                results.setdefault(b, []).append((x, None, Match(got)))
+                continue
+            old_e, old_d = got
+            key = (old_e.bbbs, x.cited.bbbs)
+            if key not in comps:
+                comps[key] = Comparer(old_d, cur_doc[x.cited.bbbs])
+            results.setdefault(b, []).append((x, old_e, comps[key].compare(x.target)))
+
+    for sub in ("History", "Versions"):
+        if (ROOT / "LeanLawCn" / sub).exists():
+            shutil.rmtree(ROOT / "LeanLawCn" / sub)
+    used = sorted({o.bbbs for rs in results.values() for _, o, _ in rs if o is not None})
+    h_imports, v_imports = [], []
+    history_ns = {}
+    for ob in used:
+        e, off, d = hdoc[ob]
+        mod = f"History.{LEAN_DIRS[e.group]}.H_{ob}"
+        thms = emit_doc(e, off, d, None, mod)
+        history_ns[ob] = f"LeanLawCn.{mod}"
+        h_imports.append(f"import LeanLawCn.{mod}  -- {comment(e.title)}（{e.published} 公布，已修改）")
+        WEB.setdefault("history_docs", []).append((e, off, d, {"ns": f"LeanLawCn.{mod}", "theorems": thms}))
+
+    rows = []
+    for b, rs in sorted(results.items(), key=lambda x: (GROUP_ORDER.index(entry[x[0]].group), entry[x[0]].published)):
+        citing = entry[b]
+        for x, o, m in rs:
+            r = x.ref
+            rows.append([b, citing.title, citing.published, r.from_article, r.from_suffix, r.from_para, r.from_item,
+                         r.text, x.cited.title, x.cited.effective or x.cited.published, x.target.lean(), x.status,
+                         o.bbbs if o else "", (o.effective or o.published) if o else "", m.status,
+                         "" if m.to is None else art_id(*m.to), round(m.ratio, 3), m.seg_same])
+        checked = [(x, o, m) for x, o, m in rs if o is not None]
+        if not checked:
+            continue
+        cns = f"LeanLawCn.{corpus_ns(citing)}"
+        mod = f"Versions.{LEAN_DIRS[citing.group]}.V_{b}"
+        groups: dict = {}
+        for x, o, m in checked:
+            groups.setdefault((x.cited.bbbs, o.bbbs), []).append((x, m))
+        imports = {cns} | {history_ns[o] for _, o in groups} | {cited_ns(entry[c])[1] for c, _ in groups}
+        lines = [HEADER, *[f"import {i}" for i in sorted(imports)], "", f"namespace LeanLawCn.{mod}\n",
+                 f"/-! # {comment(citing.title)}：引用的法律后来修订过，对照当时的版本\n\n"
+                 f"本文件 {citing.published} 公布。它引用的法律，现行版本是在这之后才施行的；这里拿本文件公布时施行的版本"
+                 "（数据库里标为“已修改”的旧版本）对照：引用的目标当时在不在，被引的那一条旧版本和现行版本全文是否相同，"
+                 "原文现在在哪一条。 -/\n"]
+        thms = []
+        pieces = PIECES[b]
+        for (c, ob), group in groups.items():
+            ce, oe = entry[c], hdoc[ob][0]
+            cur_ns, _, short = cited_ns(ce)
+            h_ns = history_ns[ob]
+            when = f"{oe.published} 公布、{oe.effective or oe.published} 施行的版本（`{h_ns}`）"
+            ref = lambda x: emit_ref(Ref(x.ref.from_article, x.ref.from_para, x.ref.from_item, x.ref.text, "external",
+                                         x.target, x.ref.start, x.ref.end, x.ref.from_suffix),
+                                     pieces[(x.ref.from_article, x.ref.from_suffix, x.ref.from_para, x.ref.from_item,
+                                             x.ref.start, x.ref.end)])
+            for suffix, sel, stmt, claim in (
+                    ("", lambda m: m.status != "then_missing", "unresolved {h}.skeleton {n} = []", "都找得到"),
+                    ("_missing", lambda m: m.status == "then_missing", "noneResolve {h}.skeleton {n} = true", "都找不到")):
+                g = [x for x, m in group if sel(m)]
+                if not g:
+                    continue
+                name = f"then_{short}{suffix}"
+                lines.append(f"/-- 引用《{comment(ce.title)}》{len(g)} 处。本文件公布时施行的是{when}。 -/\n"
+                             f"def {name} : List Ref :=\n  [" + ",\n   ".join(ref(x) for x in g) + "]\n")
+                lines.append(f"/-- 在当时的版本里，这些目标{claim}。 -/\n"
+                             f"theorem {name}_{'found' if not suffix else 'none'} : "
+                             f"{stmt.format(h=h_ns, n=name)} := by decide +kernel\n")
+                lines.append(f"/-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/\n"
+                             f"theorem {name}_quoted : allQuoted {cns}.articles {name} = true := by decide +kernel\n")
+                thms += [f"{name}_{'found' if not suffix else 'none'}", f"{name}_quoted"]
+            done = set()
+            cur = {(a.num, a.suffix) for a in cur_doc[c].articles}
+            for x, m in group:
+                k = (x.target.a, x.target.s)
+                if m.status in ("then_missing", "range") or k in done:
+                    continue
+                done.add(k)
+                aid, an = art_id(*k), f"a{k[0]}" + (f"_{k[1]}" if k[1] else "")
+                lab = f"第{k[0]}条" + (f"之{k[1]}" if k[1] else "")
+                if m.status == "same":
+                    lines.append(f"/-- {lab}：当时的版本和现行版本全文一字不差。 -/\n"
+                                 f"theorem {short}_{an}_same : sameText {h_ns}.articles {cur_ns}.articles {aid} {aid} = true"
+                                 " := by decide +kernel\n")
+                    thms.append(f"{short}_{an}_same")
+                if m.status == "moved":
+                    to, tn = art_id(*m.to), f"a{m.to[0]}" + (f"_{m.to[1]}" if m.to[1] else "")
+                    lines.append(f"/-- {lab}：当时的全文，一字不差就是现行版本的第{m.to[0]}条"
+                                 + (f"之{m.to[1]}" if m.to[1] else "") + "。 -/\n"
+                                 f"theorem {short}_{an}_moved_{tn} : sameText {h_ns}.articles {cur_ns}.articles {aid} {to}"
+                                 " = true := by decide +kernel\n")
+                    thms.append(f"{short}_{an}_moved_{tn}")
+                if m.status != "same" and k in cur:
+                    lines.append(f"/-- {lab}：当时的版本和现行版本都有这一条，全文不同。 -/\n"
+                                 f"theorem {short}_{an}_changed : changedText {h_ns}.articles {cur_ns}.articles {aid} = true"
+                                 " := by decide +kernel\n")
+                    thms.append(f"{short}_{an}_changed")
+        lines.append(f"end LeanLawCn.{mod}\n")
+        write(ROOT / "LeanLawCn" / Path(*mod.split(".")).with_suffix(".lean"), "\n".join(lines))
+        THEOREMS.extend(f"LeanLawCn.{mod}.{t}" for t in thms)
+        v_imports.append(f"import LeanLawCn.{mod}  -- {comment(citing.title)}（{citing.published}）")
+        WEB.setdefault("version_modules", {})[b] = {"ns": f"LeanLawCn.{mod}", "theorems": thms}
+
+    write(ROOT / "LeanLawCn" / "History.lean", "\n".join([
+        HEADER.rstrip(), *h_imports, "",
+        f"/-! # 旧版本\n\n被现行文件引用、后来又修订过的法律，引用方公布时施行的版本（{len(h_imports)} 份），"
+        "数据库里标为“已修改”。只用来和现行版本对照。 -/", ""]))
+    allr = [(entry[b], x, o, m) for b, rs in results.items() for x, o, m in rs]
+    st = Counter(m.status for _, _, _, m in allr)
+    stats = {"references": len(allr), "compared_documents": len(v_imports), "old_versions": len(used),
+             **{k: st.get(k, 0) for k in VERSION_STATUS},
+             "ok": {k: sum(1 for _, x, _, m in allr if x.status == "ok" and m.status == k) for k in VERSION_STATUS},
+             "missing": {k: sum(1 for _, x, _, m in allr if x.status == "missing" and m.status == k)
+                         for k in VERSION_STATUS},
+             "revised_target_same": sum(1 for *_, m in allr if m.status == "revised" and m.seg_same)}
+    write(ROOT / "LeanLawCn" / "Versions.lean", "\n".join([
+        HEADER.rstrip(), *v_imports, "",
+        f"/-! # 对照旧版本\n\n被引法律在引用之后修订过的引用 {stats['references']} 处，"
+        f"其中 {stats['references'] - stats['no_old']} 处在数据库里找得到当时的版本，逐份对照（{len(v_imports)} 个模块）。 -/",
+        ""]))
+    with open(ROOT / "results" / "cross_law_versions.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["引用方编号", "引用方", "引用方公布日期", "条", "之", "款", "项", "原文", "被引法律",
+                    "现行版本施行日期", "目标", "现行文本里", "当时版本编号", "当时版本施行日期", "对照结果", "现在在第几条",
+                    "相似度", "被引那一款（项）没变"])
+        w.writerows(rows)
+    WEB["versions"] = results
+    WEB["history_ns"] = history_ns
     return stats
 
 
@@ -780,6 +995,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--flk", required=True, type=Path, help="全语料官方 docx 目录（tools/fetch_flk.py --corpus 下载）")
     ap.add_argument("--lawrefbook", required=True, type=Path, help="LawRefBook 法律文本解压目录（只用于对比）")
+    ap.add_argument("--history", required=True, type=Path,
+                    help="被引法律旧版本的官方 docx 目录（tools/fetch_flk.py --history 下载）")
     args = ap.parse_args()
     src = args.lawrefbook
     (ROOT / "results").mkdir(exist_ok=True)
@@ -833,6 +1050,7 @@ def main() -> None:
         "lawrefbook_vs_official_catalogue": compare_catalogues([e for e, _ in docs], corpus_meta["repealed"], src),
     }
     summary["cross_law"] = gen_crossrefs(docs, corpus_meta["repealed"])
+    summary["cross_law_versions"] = gen_versions(docs, load_docs(ROOT / "sources" / "flk" / "history.json", args.history))
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     version = lambda m: {k: m[k] for k in ("title", "published", "effective", "status", "detail_url", "sha256")}

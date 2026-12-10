@@ -49,6 +49,7 @@ class Library:
     current: dict = field(default_factory=dict)   # 规范名 -> [Entry]
     repealed: set = field(default_factory=set)
     names: set = field(default_factory=set)       # 全部规范名，用来在前文里找最长的法律名
+    suffixes: dict = field(default_factory=dict)  # 名字的真后缀 -> 以它结尾的名字（认没定义过的简称）
 
     @classmethod
     def build(cls, entries, repealed_titles) -> "Library":
@@ -60,6 +61,9 @@ class Library:
                 lib.current.setdefault(base, []).append(e)
         lib.repealed = {norm(t) for t in repealed_titles} - set(lib.current)
         lib.names = set(lib.current) | lib.repealed
+        for n in lib.names:
+            for i in range(1, len(n)):
+                lib.suffixes.setdefault(n[i:], set()).add(n)
         return lib
 
     def version(self, name: str, citing) -> object | None:
@@ -74,17 +78,35 @@ class Library:
         return max(before, key=lambda v: v.effective or v.published)
 
 
-def law_before(prefix: str, names) -> tuple[str, bool] | None:
-    """条号前面紧挨着的法律名（"依照刑法""修改后商标法""民法典分则第三编"）。返回 (名字, 是否旧版本)。"""
+def law_before(prefix: str, names, suffixes: dict | None = None, mentioned: set | None = None) -> tuple[str, bool] | None:
+    """条号前面紧挨着的法律名（"依照刑法""修改后商标法""民法典分则第三编"）。返回 (名字, 是否旧版本)。
+    "调解仲裁法第四十七条"：最长的已知名是"仲裁法"，但"调解仲裁法"是更长的法律名的结尾（劳动争议调解仲裁法、
+    农村土地承包经营纠纷调解仲裁法），是没定义过的简称：只有一个候选、或者只有一个候选在本文件里用书名号写过全称时
+    取它，否则返回空名（认不出）。"""
     p = DESIGNATORS.sub("", TAIL.sub("", prefix))
     for n in range(min(len(p), 60), 1, -1):
-        if p[-n:] in names:
-            rest = p[:-n].removesuffix("中华人民共和国")
-            return p[-n:], bool(OLD.search(rest))
+        name = p[-n:]
+        if name not in names:
+            continue
+        rest = p[:-n].removesuffix("中华人民共和国")
+        old = bool(OLD.search(rest))
+        if suffixes and rest == p[:-n]:
+            for k in range(min(len(rest), 8), 0, -1):
+                longer = suffixes.get(rest[-k:] + name, set()) - {rest[-k:] + name}
+                if len(longer) > 1 and mentioned:
+                    longer = (longer & mentioned) or longer
+                if longer:
+                    return (next(iter(longer)) if len(longer) == 1 else ""), old
+        return name, old
     return None
 
 
 RE_ALIAS = re.compile(r"《([^》]+)》[（(](?:以下简称|以下称|简称)[“\"]?([^”\"）)，、]{2,20})[”\"]?[）)]")
+
+
+def mentioned_laws(texts) -> set[str]:
+    """文件里用书名号写过全称的法律（规范名）。"""
+    return {norm(m) for t in texts for m in re.findall(r"《([^》]+)》", t)}
 
 
 def aliases(texts) -> dict[str, str]:
@@ -116,7 +138,7 @@ def targets(text: str) -> list[Target]:
 
 
 def resolve(citing, refs: list[Ref], segments: dict, lib: Library, docs: dict,
-            extra: dict[str, str] | None = None) -> list[XRef]:
+            extra: dict[str, str] | None = None, mentioned: set | None = None) -> list[XRef]:
     """citing：引用方 Entry；refs：它的全部引用（只看 external）；segments[(条, 之, 款, 项)] = 文字；
     docs[bbbs] = 被引文件的 Doc（有 shapes、n_books、sections）；extra：文件自己定义的简称 -> 全称。"""
     extra = extra or {}
@@ -137,10 +159,10 @@ def resolve(citing, refs: list[Ref], segments: dict, lib: Library, docs: dict,
                 old = bool(OLD.search(text[max(0, r.start - 4):r.start]))
                 ts = targets(r.text)
             elif r.text.startswith("第") and RE_TARGET.match(r.text):
-                found = law_before(text[max(0, r.start - 40):r.start], names)
+                found = law_before(text[max(0, r.start - 40):r.start], names, lib.suffixes, mentioned)
                 if found:
                     law, old = found
-                    law = extra.get(law, law)
+                    law = extra.get(law, law) or None
                 ts = targets(r.text)
             else:
                 # "第二款""该条第一款""前三款""第三项"：接着前面那一条
