@@ -97,6 +97,7 @@ export function LawBrowser() {
   const [docs, setDocs] = useState<Record<string, DocJson | "missing">>({})
   const [index, setIndex] = useState<CorpusDoc[] | null>(null)
   const [query, setQuery] = useState("")
+  const [tocOpen, setTocOpen] = useState(false)
   const loaded = docs[docId]
   const doc = loaded && loaded !== "missing" ? loaded : null
 
@@ -214,6 +215,30 @@ export function LawBrowser() {
                 doc.tree.length ? "lg:grid-cols-[15rem_minmax(0,1fr)_17rem]" : "lg:grid-cols-[minmax(0,1fr)_17rem]",
               )}
             >
+              {doc.tree.length > 0 && (
+                <details
+                  className="rounded-[3px] border border-rule lg:hidden"
+                  open={tocOpen}
+                  onToggle={(e) => setTocOpen(e.currentTarget.open)}
+                >
+                  <summary className="cursor-pointer px-3 py-2.5 text-sm text-ink">
+                    目录
+                    {current && current.path.length > 0 && (
+                      <span className="ml-2 text-ink-3">现在在：{current.path[current.path.length - 1]}</span>
+                    )}
+                  </summary>
+                  <div className="max-h-[60vh] overflow-y-auto border-t border-rule px-3 py-2 text-sm">
+                    <Tree
+                      nodes={doc.tree}
+                      current={current?.n}
+                      onPick={(n, leaf) => {
+                        pick(n)
+                        if (leaf) setTocOpen(false) // 点编、章时留着目录，展开下一级
+                      }}
+                    />
+                  </div>
+                </details>
+              )}
               {doc.tree.length > 0 && (
                 <nav aria-label="目录" className="hidden lg:block">
                   <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2 text-sm">
@@ -646,7 +671,18 @@ function RefList({
   )
 }
 
-function Tree({ nodes, current, onPick, depth = 0 }: { nodes: TreeNode[]; current?: number; onPick: (n: number) => void; depth?: number }) {
+function Tree({
+  nodes,
+  current,
+  onPick,
+  depth = 0,
+}: {
+  nodes: TreeNode[]
+  current?: number
+  /** leaf：点的是最底一级（下面没有章、节） */
+  onPick: (n: number, leaf: boolean) => void
+  depth?: number
+}) {
   return (
     <ul className={cn("space-y-0.5", depth > 0 && "ml-3 border-l border-rule pl-2")}>
       {nodes.map((n) => {
@@ -655,7 +691,7 @@ function Tree({ nodes, current, onPick, depth = 0 }: { nodes: TreeNode[]; curren
           <li key={`${n.title}-${n.range[0]}`}>
             <button
               type="button"
-              onClick={() => onPick(n.range[0])}
+              onClick={() => onPick(n.range[0], !n.children.length)}
               className={cn(
                 "w-full rounded-[2px] px-1.5 py-0.5 text-left leading-snug hover:bg-paper-2",
                 inside ? "text-ink" : "text-ink-2",
