@@ -27,10 +27,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于债权人对人员下落不明或者财产状况不清的债务人申请破产清算案件如何处理的批复", category := "司法解释",
     published := "2008-08-07", effective := "2008-08-18", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb0c10015ffb445761022e

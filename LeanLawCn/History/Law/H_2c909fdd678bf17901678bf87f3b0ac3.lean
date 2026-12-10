@@ -734,10 +734,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国海关法", category := "法律",
     published := "2017-11-04", effective := "2017-11-05", status := "已修改",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.History.Law.H_2c909fdd678bf17901678bf87f3b0ac3

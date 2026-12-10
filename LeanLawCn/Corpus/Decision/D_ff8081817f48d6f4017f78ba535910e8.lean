@@ -212,10 +212,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国香港特别行政区选举第十四届全国人民代表大会代表的办法", category := "有关法律问题和重大问题的决定（部分）",
     published := "2022-03-11", effective := "2022-03-11", status := "（数据库不标时效性）",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff8081817f48d6f4017f78ba535910e8

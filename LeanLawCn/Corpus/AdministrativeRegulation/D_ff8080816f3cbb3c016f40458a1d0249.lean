@@ -217,10 +217,15 @@ def appendix : List String :=
    "17．气相、液相色谱仪",
    "18．温度、水分测量仪"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国进口计量器具监督管理办法", category := "行政法规",
     published := "2016-02-06", effective := "", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f40458a1d0249

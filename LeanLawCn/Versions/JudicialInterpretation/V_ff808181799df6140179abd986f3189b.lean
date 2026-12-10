@@ -12,12 +12,17 @@ namespace LeanLawCn.Versions.JudicialInterpretation.V_ff808181799df6140179abd986
 
 本文件 2020-12-29 公布。它引用的法律，现行版本是在这之后才施行的；这里拿本文件公布时施行的版本（数据库里标为“已修改”的旧版本）对照：引用的目标当时在不在，被引的那一条旧版本和现行版本全文是否相同，原文现在在哪一条。 -/
 
-/-- 引用《中华人民共和国海商法》4 处。本文件公布时施行的是1992-11-07 公布、1993-07-01 施行的版本（`LeanLawCn.History.Law.H_2c909fdd678bf17901678bf5cb610159`）。 -/
+/-- 引用《中华人民共和国海商法》9 处。本文件公布时施行的是1992-11-07 公布、1993-07-01 施行的版本（`LeanLawCn.History.Law.H_2c909fdd678bf17901678bf5cb610159`）。 -/
 def then_D_1349e6aadd4947fe83ff811739825d3c : List Ref :=
   [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第一百六十五条", target := .article 165 },
    { fromArticle := 1, fromPara := 2, fromItem := 0, piece := 1, text := "第一百七十条", target := .article 170 },
+   { fromArticle := 2, fromPara := 1, fromItem := 0, piece := 1, text := "第八章", target := .chapter 1 8 },
+   { fromArticle := 3, fromPara := 1, fromItem := 0, piece := 1, text := "第八章", target := .chapter 1 8 },
+   { fromArticle := 3, fromPara := 2, fromItem := 0, piece := 1, text := "第八章", target := .chapter 1 8 },
    { fromArticle := 5, fromPara := 1, fromItem := 0, piece := 1, text := "第一百六十九条第三款", target := .para 169 3 },
-   { fromArticle := 7, fromPara := 1, fromItem := 0, piece := 1, text := "第一百六十九条第二款", target := .para 169 2 }]
+   { fromArticle := 7, fromPara := 1, fromItem := 0, piece := 1, text := "第一百六十九条第二款", target := .para 169 2 },
+   { fromArticle := 7, fromPara := 2, fromItem := 0, piece := 2, text := "第四章", target := .chapter 1 4 },
+   { fromArticle := 9, fromPara := 1, fromItem := 0, piece := 1, text := "第十一章", target := .chapter 1 11 }]
 
 /-- 在当时的版本里，这些目标都找得到。 -/
 theorem then_D_1349e6aadd4947fe83ff811739825d3c_found : unresolved LeanLawCn.History.Law.H_2c909fdd678bf17901678bf5cb610159.skeleton then_D_1349e6aadd4947fe83ff811739825d3c = [] := by decide +kernel

@@ -578,10 +578,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中国人民解放军文职人员条例", category := "行政法规",
     published := "2022-12-10", effective := "2023-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff808181857bca5e01859ee5a6c06d62

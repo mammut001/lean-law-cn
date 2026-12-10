@@ -132,7 +132,7 @@ def a16 : Article :=
 def a17 : Article :=
   { num := 17, path := "",
     paras := [
-    ⟨["国家工作人员利用职务上的便利，收受他人财物，为他人谋取利益，同时构成受贿罪和刑法分则第三章第三节、第九章规定的渎职犯罪的，除刑法另有规定外，以受贿罪和渎职犯罪数罪并罚。"], []⟩] }
+    ⟨["国家工作人员利用职务上的便利，收受他人财物，为他人谋取利益，同时构成受贿罪和刑法分则", "第三章第三节", "、", "第九章", "规定的渎职犯罪的，除刑法另有规定外，以受贿罪和渎职犯罪数罪并罚。"], []⟩] }
 
 /-- 第18条 -/
 def a18 : Article :=
@@ -221,10 +221,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理贪污贿赂刑事案件适用法律若干问题的解释", category := "司法解释",
     published := "2016-04-18", effective := "2016-04-18", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffbc6554b0027

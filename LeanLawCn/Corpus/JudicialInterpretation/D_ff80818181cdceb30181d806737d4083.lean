@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_ff80818181cdceb30181d806737d
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff80818181cdceb30181d806737d4083` 的官方 docx，SHA-256 `313325d69b3ecd622924edab3a0ac1ad4e2437c9c9225562143105cc5cf7d322`。
 
-内部引用一共 14 处，按能否找到目标分成 `refs`（14 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 15 处，按能否找到目标分成 `refs`（15 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -67,7 +67,7 @@ def a7 : Article :=
 def a8 : Article :=
   { num := 8, path := "",
     paras := [
-    ⟨["违反野生动物保护管理法规，以食用为目的，非法猎捕、收购、运输、出售刑法", "第三百四十一条第一款", "规定以外的在野外环境自然生长繁殖的陆生野生动物，具有下列情形之一的，应当认定为刑法", "第三百四十一条第三款", "规定的“情节严重”，以非法猎捕、收购、运输、出售陆生野生动物罪定罪处罚："], [["（一）非法猎捕、收购、运输、出售有重要生态、科学、社会价值的陆生野生动物或者地方重点保护陆生野生动物价值一万元以上的；"], ["（二）非法猎捕、收购、运输、出售第一项规定以外的其他陆生野生动物价值五万元以上的；"], ["（三）其他情节严重的情形。"]]⟩,
+    ⟨["违反野生动物保护管理法规，以食用为目的，非法猎捕、收购、运输、出售刑法", "第三百四十一条第一款", "规定以外的在野外环境自然生长繁殖的陆生野生动物，具有下列情形之一的，应当认定为刑法", "第三百四十一条第三款", "规定的“情节严重”，以非法猎捕、收购、运输、出售陆生野生动物罪定罪处罚："], [["（一）非法猎捕、收购、运输、出售有重要生态、科学、社会价值的陆生野生动物或者地方重点保护陆生野生动物价值一万元以上的；"], ["（二）非法猎捕、收购、运输、出售", "第一项", "规定以外的其他陆生野生动物价值五万元以上的；"], ["（三）其他情节严重的情形。"]]⟩,
     ⟨["实施", "前款", "规定的行为，同时构成非法狩猎罪的，应当依照刑法", "第三百四十一条第三款", "的规定，以非法猎捕陆生野生动物罪定罪处罚。"], []⟩] }
 
 /-- 第9条 -/
@@ -166,7 +166,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第20条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 20).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（14 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（15 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 2, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 2 1 },
    { fromArticle := 2, fromPara := 3, fromItem := 0, piece := 1, text := "第一款", target := .para 2 1 },
@@ -179,6 +179,7 @@ def refs : List Ref :=
    { fromArticle := 6, fromPara := 3, fromItem := 0, piece := 3, text := "第二款", target := .para 6 2 },
    { fromArticle := 7, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 7 1 },
    { fromArticle := 7, fromPara := 3, fromItem := 0, piece := 1, text := "第一款", target := .para 7 1 },
+   { fromArticle := 8, fromPara := 1, fromItem := 2, piece := 1, text := "第一项", target := .item 8 1 1 },
    { fromArticle := 8, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 8 1 },
    { fromArticle := 16, fromPara := 1, fromItem := 0, piece := 1, text := "本解释第十五条", target := .article 15 },
    { fromArticle := 17, fromPara := 1, fromItem := 0, piece := 1, text := "本解释第十六条", target := .article 16 }]
@@ -201,10 +202,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理破坏野生动物资源刑事案件适用法律若干问题的解释", category := "司法解释",
     published := "2022-04-06", effective := "2022-04-09", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff80818181cdceb30181d806737d4083

@@ -12,7 +12,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_2c90e5ba6a291d8f016c4aab35ed
 
 内部引用一共 1 处，按能否找到目标分成 `refs`（1 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。
 
-原文有 1 个表格，没有收入。 -/
+原文有 1 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -256,12 +256,17 @@ def preamble : List String :=
 
 /-- 附件。 -/
 def appendix : List String :=
-  []
+  ["〔表1〕"]
+
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["主送：各省、自治区、直辖市人民检察院，解放军军事检察院，新疆\n生产建设兵团人民检察院。\n抄送：本院领导同志、检委会专职委员；\n机关各内设机构、各直属事业单位。"], ["最高人民检察院办公厅                     2019年2月26日印发"]]]
 
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "人民检察院检察建议工作规定", category := "司法解释",
     published := "2019-02-26", effective := "2019-02-26", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_2c90e5ba6a291d8f016c4aab35ed370d

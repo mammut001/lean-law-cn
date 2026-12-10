@@ -140,10 +140,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于适用《中华人民共和国涉外民事关系法律适用法》若干问题的解释（二）", category := "司法解释",
     published := "2023-11-30", effective := "2024-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff8081818c24e05b018c814a8bcb5a91

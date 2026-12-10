@@ -85,7 +85,7 @@ def a11 : Article :=
 def a12 : Article :=
   { num := 12, path := "",
     paras := [
-    ⟨["民法典施行前订立的保理合同发生争议的，适用民法典第三编第十六章的规定。"], []⟩] }
+    ⟨["民法典施行前订立的保理合同发生争议的，适用民法典", "第三编第十六章", "的规定。"], []⟩] }
 
 /-- 第13条 -/
 def a13 : Article :=
@@ -135,7 +135,7 @@ def a19 : Article :=
 def a20 : Article :=
   { num := 20, path := "",
     paras := [
-    ⟨["民法典施行前成立的合同，依照法律规定或者当事人约定该合同的履行持续至民法典施行后，因民法典施行前履行合同发生争议的，适用当时的法律、司法解释的规定；因民法典施行后履行合同发生争议的，适用民法典第三编第四章和第五章的相关规定。"], []⟩] }
+    ⟨["民法典施行前成立的合同，依照法律规定或者当事人约定该合同的履行持续至民法典施行后，因民法典施行前履行合同发生争议的，适用当时的法律、司法解释的规定；因民法典施行后履行合同发生争议的，适用民法典", "第三编第四章", "和", "第五章", "的相关规定。"], []⟩] }
 
 /-- 第21条 -/
 def a21 : Article :=
@@ -221,10 +221,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于适用《中华人民共和国民法典》时间效力的若干规定", category := "司法解释",
     published := "2020-12-29", effective := "2021-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e757ac017800561d541abb

@@ -23,10 +23,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国刑法修正案（十）", category := "修正案",
     published := "2017-11-04", effective := "2017-11-04", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Amendment.D_2c909fdd678bf17901678bf691ac04b5

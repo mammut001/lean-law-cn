@@ -7,14 +7,20 @@ namespace LeanLawCn.CrossRefs.JudicialInterpretation.X_ff80818181cdceb30181d2c0a
 
 /-! # 最高人民法院关于适用《中华人民共和国民法典》总则编若干问题的解释：引用其他法律
 
-按目标计一共 46 处。46 处认出了被引法律和条款，到它在数据库里的现行文本中查找，按被引法律分组：找得到的放在 `to_…`，找不到的放在 `to_…_missing`，各有定理。
+按目标计一共 52 处。52 处认出了被引法律和条款，到它在数据库里的现行文本中查找，按被引法律分组：找得到的放在 `to_…`，找不到的放在 `to_…_missing`，各有定理。
 
 注意：找得到只说明现行文本里有这个条（款、项）。被引法律如果在引用之后修改过，同一个条号说的可能已经是别的内容。 -/
 
-/-- 引用《中华人民共和国民法典》（`LeanLawCn.CivilCode`，2021-01-01 施行的现行文本）46 处，都找得到。 -/
+/-- 引用《中华人民共和国民法典》（`LeanLawCn.CivilCode`，2021-01-01 施行的现行文本）52 处，都找得到。 -/
 def to_CivilCode : List Ref :=
-  [{ fromArticle := 2, fromPara := 1, fromItem := 0, piece := 1, text := "第十条", target := .article 10 },
+  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第二编", target := .book 2 },
+   { fromArticle := 1, fromPara := 1, fromItem := 0, piece := 3, text := "第七编", target := .book 7 },
+   { fromArticle := 1, fromPara := 1, fromItem := 0, piece := 5, text := "第二编", target := .book 2 },
+   { fromArticle := 1, fromPara := 1, fromItem := 0, piece := 7, text := "第七编", target := .book 7 },
+   { fromArticle := 1, fromPara := 1, fromItem := 0, piece := 9, text := "第一编", target := .book 1 },
+   { fromArticle := 2, fromPara := 1, fromItem := 0, piece := 1, text := "第十条", target := .article 10 },
    { fromArticle := 3, fromPara := 1, fromItem := 0, piece := 1, text := "第一百三十二条", target := .article 132 },
+   { fromArticle := 3, fromPara := 3, fromItem := 0, piece := 1, text := "第七编", target := .book 7 },
    { fromArticle := 7, fromPara := 1, fromItem := 0, piece := 1, text := "第二十七条", target := .article 27 },
    { fromArticle := 7, fromPara := 1, fromItem := 0, piece := 3, text := "第二十八条", target := .article 28 },
    { fromArticle := 7, fromPara := 2, fromItem := 0, piece := 1, text := "第二十七条第一款", target := .para 27 1 },

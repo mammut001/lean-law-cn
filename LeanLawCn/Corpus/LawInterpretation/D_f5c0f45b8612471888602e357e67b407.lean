@@ -22,10 +22,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "全国人民代表大会常务委员会关于《中华人民共和国刑事诉讼法》第二百九十二条的解释", category := "法律解释",
     published := "2025-12-27", effective := "2025-12-27", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.LawInterpretation.D_f5c0f45b8612471888602e357e67b407

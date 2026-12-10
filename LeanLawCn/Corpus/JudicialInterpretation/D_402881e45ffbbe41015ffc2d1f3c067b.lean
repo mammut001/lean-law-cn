@@ -31,10 +31,15 @@ def appendix : List String :=
    "第二种意见认为，刑事侦查措施应当按照刑事诉讼法的规定采取，公安机关既未依法立案，又未具备合法搜查手续，即对公民的住宅、人身进行搜查，侵犯了公民的人身权利，根据行政诉讼法第十一条第八项的规定，行政机关及其工作人员在执行职务中侵犯了公民的人身权、财产权，应属行政案件的受案范围，人民法院应按行政案件受理。在判决方式上，可宣告公安机关搜查违反刑事诉讼法的规定，造成对公民名誉权的损害，责令公安机关赔礼道歉，恢复名誉，消除影响。如果搜查中造成公民人身伤害和财产损失的，应按行政侵权赔偿一并审理。",
    "我们倾向于第一种意见，当否，请批复。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院行政审判庭关于公安机关未具法定立案搜查手续对公民进行住宅人身搜查被搜查人提起诉讼人民法院可否按行政案件受理问题的电话答复", category := "司法解释",
     published := "1991-06-18", effective := "1991-06-18", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc2d1f3c067b

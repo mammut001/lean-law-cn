@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_ff8081817ab22e0c017abd909312060a
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8081817ab22e0c017abd909312060a` 的官方 docx，SHA-256 `c6af5a32dec27d68cc88a7bc1ca05ded9be42a33b3180ca4d583c856623b8549`。
 
-内部引用一共 20 处，按能否找到目标分成 `refs`（20 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 23 处，按能否找到目标分成 `refs`（23 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -275,7 +275,7 @@ def a38 : Article :=
 def a39 : Article :=
   { num := 39, path := "第三章 消防组织",
     paras := [
-    ⟨["下列单位应当建立单位专职消防队，承担本单位的火灾扑救工作："], [["（一）大型核设施单位、大型发电厂、民用机场、主要港口；"], ["（二）生产、储存易燃易爆危险品的大型企业；"], ["（三）储备可燃的重要物资的大型仓库、基地；"], ["（四）第一项、第二项、第三项规定以外的火灾危险性较大、距离国家综合性消防救援队较远的其他大型企业；"], ["（五）距离国家综合性消防救援队较远、被列为全国重点文物保护单位的古建筑群的管理单位。"]]⟩] }
+    ⟨["下列单位应当建立单位专职消防队，承担本单位的火灾扑救工作："], [["（一）大型核设施单位、大型发电厂、民用机场、主要港口；"], ["（二）生产、储存易燃易爆危险品的大型企业；"], ["（三）储备可燃的重要物资的大型仓库、基地；"], ["（四）", "第一项", "、", "第二项", "、", "第三项", "规定以外的火灾危险性较大、距离国家综合性消防救援队较远的其他大型企业；"], ["（五）距离国家综合性消防救援队较远、被列为全国重点文物保护单位的古建筑群的管理单位。"]]⟩] }
 
 /-- 第40条 -/
 def a40 : Article :=
@@ -543,12 +543,15 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第74条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 74).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（20 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（23 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 11, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 11 1 },
    { fromArticle := 13, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 13 1 },
    { fromArticle := 17, fromPara := 2, fromItem := 0, piece := 1, text := "本法第十六条", target := .article 16 },
    { fromArticle := 22, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 22 1 },
+   { fromArticle := 39, fromPara := 1, fromItem := 4, piece := 1, text := "第一项", target := .item 39 1 1 },
+   { fromArticle := 39, fromPara := 1, fromItem := 4, piece := 3, text := "第二项", target := .item 39 1 2 },
+   { fromArticle := 39, fromPara := 1, fromItem := 4, piece := 5, text := "第三项", target := .item 39 1 3 },
    { fromArticle := 58, fromPara := 1, fromItem := 3, piece := 1, text := "本法第十三条", target := .article 13 },
    { fromArticle := 60, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第三项、第四项、第五项", target := .item 60 1 2 },
    { fromArticle := 60, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第三项、第四项、第五项", target := .item 60 1 3 },
@@ -580,10 +583,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国消防法", category := "法律",
     published := "2021-04-29", effective := "2021-04-29", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff8081817ab22e0c017abd909312060a

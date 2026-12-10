@@ -51,10 +51,15 @@ def preamble : List String :=
 def appendix : List String :=
   ["附件：印章规格式样(略)"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "国务院关于国家行政机关和企业事业单位社会团体印章管理的规定", category := "行政法规",
     published := "1999-10-31", effective := "", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f4107b3351256

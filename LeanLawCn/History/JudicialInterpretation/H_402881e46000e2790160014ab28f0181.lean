@@ -606,10 +606,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于民事诉讼证据的若干规定", category := "司法解释",
     published := "2001-12-21", effective := "2002-04-01", status := "已修改",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.History.JudicialInterpretation.H_402881e46000e2790160014ab28f0181

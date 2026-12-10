@@ -92,7 +92,7 @@ def a12 : Article :=
 def a13 : Article :=
   { num := 13, path := "",
     paras := [
-    ⟨["劳动者依据劳动合同法", "第三十条第二款", "和调解仲裁法", "第十六条", "规定向人民法院申请支付令，符合民事诉讼法第十七章督促程序规定的，人民法院应予受理。"], []⟩,
+    ⟨["劳动者依据劳动合同法", "第三十条第二款", "和调解仲裁法", "第十六条", "规定向人民法院申请支付令，符合民事诉讼法", "第十七章", "督促程序规定的，人民法院应予受理。"], []⟩,
     ⟨["依据劳动合同法", "第三十条第二款", "规定申请支付令被人民法院裁定终结督促程序后，劳动者就劳动争议事项直接提起诉讼的，人民法院应当告知其先向劳动争议仲裁机构申请仲裁。"], []⟩,
     ⟨["依据调解仲裁法", "第十六条", "规定申请支付令被人民法院裁定终结督促程序后，劳动者依据调解协议直接提起诉讼的，人民法院应予受理。"], []⟩] }
 
@@ -411,10 +411,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于审理劳动争议案件适用法律问题的解释（一）", category := "司法解释",
     published := "2020-12-29", effective := "2021-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff80808177e75f88017800739d621b12

@@ -27,10 +27,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民检察院关于拾得他人信用卡并在自动柜员机（ATM机）上使用的行为如何定性问题的批复", category := "司法解释",
     published := "2008-04-18", effective := "2008-05-07", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc4d6f700943

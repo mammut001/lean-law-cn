@@ -108,10 +108,15 @@ def appendix : List String :=
    "参加工作满六年的，可授予三级警司；",
    "其余的可授予一级警员。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "评定授予人民警察警衔实施办法", category := "行政法规",
     published := "1992-08-06", effective := "", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f40edf1310bdd

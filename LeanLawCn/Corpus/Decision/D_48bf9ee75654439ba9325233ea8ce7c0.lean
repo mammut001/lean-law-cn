@@ -139,10 +139,15 @@ def appendix : List String :=
    "（六）全国人民代表大会常务委员会作出的有关机构设置和职权的决定1件",
    "全国人民代表大会常务委员会关于海南省人民代表会议代行海南省人民代表大会职权的决定（1988年7月1日七届全国人大常委会第二次会议通过）"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "全国人民代表大会常务委员会关于批准《全国人民代表大会常务委员会法制工作委员会关于法律清理工作情况和处理意见的报告》的决定", category := "有关法律问题和重大问题的决定（部分）",
     published := "2025-12-27", effective := "2025-12-27", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_48bf9ee75654439ba9325233ea8ce7c0

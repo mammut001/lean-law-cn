@@ -34,10 +34,15 @@ def appendix : List String :=
    "挪用失业保险基金和下岗职工基本生活保障资金属于挪用救济款物。挪用失业保险基金和下岗职工基本生活保障资金，情节严重，致使国家和人民群众利益遭受重大损害的，对直接责任人员，应当依照刑法第二百七十三条的规定，以挪用特定款物罪追究刑事责任；国家工作人员利用职务上的便利，挪用失业保险基金和下岗职工基本生活保障资金归个人使用，构成犯罪的，应当依照刑法第三百八十四条的规定，以挪用公款罪追究刑事责任。",
    "此复。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于如何理解刑法第二百七十二条规定的“挪用本单位资金归个人使用或者借贷给他人”问题的批复", category := "司法解释",
     published := "2000-07-20", effective := "2000-07-27", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc7c592e0de1

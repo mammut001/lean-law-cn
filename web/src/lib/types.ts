@@ -103,7 +103,8 @@ export type DocJson = {
   status: string
   /** 是否检查了引用（修正、授权、批准类文件和不分条的文件不检查） */
   checked: boolean
-  tables: number
+  /** 原文里的表格：每个表格若干行，每行若干格；正文里写作“〔表N〕” */
+  tables: string[][][]
   preamble: string[]
   appendix: string[]
   lean: {

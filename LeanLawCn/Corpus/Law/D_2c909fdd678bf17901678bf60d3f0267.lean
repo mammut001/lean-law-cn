@@ -37,7 +37,7 @@ def a3 : Article :=
 def a4 : Article :=
   { num := 4, path := "第一章 总则",
     paras := [
-    ⟨["民族自治地方的自治机关行使宪法第三章第五节规定的地方国家机关的职权，同时依照宪法和本法以及其他法律规定的权限行使自治权，根据本地方的实际情况贯彻执行国家的法律、政策。"], []⟩,
+    ⟨["民族自治地方的自治机关行使宪法", "第三章第五节", "规定的地方国家机关的职权，同时依照宪法和本法以及其他法律规定的权限行使自治权，根据本地方的实际情况贯彻执行国家的法律、政策。"], []⟩,
     ⟨["自治州的自治机关行使下设区、县的市的地方国家机关的职权，同时行使自治权。"], []⟩] }
 
 /-- 第5条 -/
@@ -557,10 +557,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国民族区域自治法", category := "法律",
     published := "2001-02-28", effective := "2001-02-28", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf60d3f0267

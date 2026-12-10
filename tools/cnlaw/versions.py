@@ -100,7 +100,7 @@ class Comparer:
         """引用目标 t（条、款、项）：先看当时在不在，再比这一条。"""
         if not self.then_resolves(t):
             return Match("then_missing")
-        if t.kind == "articleRange":
+        if t.kind in ("articleRange", "book", "chapter", "section"):
             return Match("range")
         m = self.article((t.a, t.s))
         if m.status == "revised" and t.kind in ("para", "item"):

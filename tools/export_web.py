@@ -103,6 +103,7 @@ def law_json(title: str, version: dict, books: list[tuple[int, str, str, list[Ar
     return {"title": title, "version": version, "tree": tree, "articles": out_arts}
 
 
+ARTICLE_KINDS = ("article", "para", "item", "itemOfArticle", "articleRange")
 XRANK = ["missing", "ok", "old_version", "repealed", "not_in_db", "no_articles", "unparsed"]
 
 
@@ -112,7 +113,8 @@ def akey(n: int, s: int = 0) -> str:
 
 
 def _target_dict(t) -> dict:
-    keep = {"article": "a s", "para": "a p s", "item": "a p i s", "itemOfArticle": "a i s", "articleRange": "a b"}
+    keep = {"article": "a s", "para": "a p s", "item": "a p i s", "itemOfArticle": "a i s", "articleRange": "a b",
+            "book": "a", "chapter": "a p", "section": "a p b"}
     return {"kind": t.kind, **{k: getattr(t, k) for k in keep[t.kind].split() if k != "s" or t.s}}
 
 
@@ -150,8 +152,8 @@ def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | N
                       **({"doc": x0.cited.bbbs, "title": x0.cited.title,
                           "effective": x0.cited.effective or x0.cited.published,
                           "newer": (x0.cited.effective or x0.cited.published) > e.published} if x0.cited else {}),
-                      **({"key": akey(x0.target.a, x0.target.s), "targets": [_target_dict(x.target) for x in xs]}
-                         if x0.target else {})}
+                      **({"key": akey(x0.target.a, x0.target.s) if x0.target.kind in ARTICLE_KINDS else None,
+                          "targets": [_target_dict(x.target) for x in xs]} if x0.target else {})}
     return {"id": e.bbbs, "title": e.title, "group": e.group, "category": e.category, "issuer": e.issuer,
             "published": e.published, "effective": e.effective, "status": e.status,
             "checked": rs is not None, "tables": off.tables, "preamble": off.preamble, "appendix": off.appendix,
@@ -197,7 +199,7 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     for b, xs in web["cross"].items():
         seen = set()
         for x in xs:
-            if x.status not in ("ok", "missing"):
+            if x.status not in ("ok", "missing") or x.target.kind not in ARTICLE_KINDS:
                 continue
             r = x.ref
             k = (x.cited.bbbs, akey(x.target.a, x.target.s), r.from_article, r.from_suffix, r.from_para, r.from_item, r.start)
@@ -343,7 +345,7 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
 
     # Lean 源码片段（网站上原样展示）：手写的两个可计算模块，以及第一千一百二十五条从文本到定理的样子
     lean = {}
-    for name in ("Severance", "Succession"):
+    for name in ("Severance", "Succession", "IncomeTax", "IncomeTaxText"):
         lean[name] = (root / "LeanLawCn" / "Computable" / f"{name}.lean").read_text(encoding="utf-8")
     text6 = (root / "LeanLawCn" / "CivilCode" / "Text" / "Book6Succession.lean").read_text(encoding="utf-8")
     m = re.search(r"/-- 第1125条 -/\n(?:.+\n)+?(?=\n)", text6)
@@ -354,6 +356,15 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     lean["theorems6"] = "\n".join(l for l in refs.splitlines()
                                   if l.startswith("theorem refsBook6Succession"))
     briefs = {}
+    # 个人所得税法第三条、第六条和两张税率表（全语料文件）
+    iit = next((e for e, _ in web["all"] if e.title == "中华人民共和国个人所得税法"), None)
+    if iit:
+        dj = json.loads((pub / "docs" / f"{iit.bbbs}.json").read_text(encoding="utf-8"))
+        for a in dj["articles"]:
+            if a["n"] in (3, 6) and not a["s"]:
+                briefs[f"个人所得税法{a['n']}"] = {k: a[k] for k in ("n", "label", "paras", "refs", "lean")}
+        lean["iitTables"] = dj["tables"]
+        lean["iitId"] = iit.bbbs
     for law, keys in ((labor_law, (47,)), (cc_law, (1125, 1127, 1129))):
         for a in law["articles"]:
             if a["n"] in keys and not a["s"]:

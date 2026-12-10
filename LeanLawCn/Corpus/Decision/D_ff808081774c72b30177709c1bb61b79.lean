@@ -67,10 +67,15 @@ def appendix : List String :=
    "中国人民解放军　　　　　　　　　　　　　　　　　2",
    "总　计　　　　　　　　46836 　　　　　　　　　　122"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "台湾省出席第十三届全国人民代表大会代表协商选举方案（失效）", category := "有关法律问题和重大问题的决定（部分）",
     published := "2017-04-27", effective := "2017-04-27", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808081774c72b30177709c1bb61b79

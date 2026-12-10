@@ -10,9 +10,10 @@ namespace LeanLawCn.Versions.JudicialInterpretation.V_ff80818181cdd7a70181d7e56e
 
 本文件 2022-03-16 公布。它引用的法律，现行版本是在这之后才施行的；这里拿本文件公布时施行的版本（数据库里标为“已修改”的旧版本）对照：引用的目标当时在不在，被引的那一条旧版本和现行版本全文是否相同，原文现在在哪一条。 -/
 
-/-- 引用《中华人民共和国反不正当竞争法》38 处。本文件公布时施行的是2019-04-23 公布、2019-04-23 施行的版本（`LeanLawCn.History.Law.H_ff8080816f135f46016f2169de9b1ace`）。 -/
+/-- 引用《中华人民共和国反不正当竞争法》39 处。本文件公布时施行的是2019-04-23 公布、2019-04-23 施行的版本（`LeanLawCn.History.Law.H_ff8080816f135f46016f2169de9b1ace`）。 -/
 def then_D_ff808181971552b40197b1016efc5437 : List Ref :=
-  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第二条", target := .article 2 },
+  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第二章", target := .chapter 1 2 },
+   { fromArticle := 1, fromPara := 1, fromItem := 0, piece := 3, text := "第二条", target := .article 2 },
    { fromArticle := 2, fromPara := 1, fromItem := 0, piece := 1, text := "第二条", target := .article 2 },
    { fromArticle := 3, fromPara := 1, fromItem := 0, piece := 1, text := "第二条", target := .article 2 },
    { fromArticle := 4, fromPara := 1, fromItem := 0, piece := 1, text := "第六条", target := .article 6 },

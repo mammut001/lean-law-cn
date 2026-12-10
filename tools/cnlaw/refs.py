@@ -113,7 +113,7 @@ def _other_law_before(prefix: str) -> bool:
     return name != "依法" and not re.search(r"本|款|项|条(?!例)", name)
 
 
-RE_SECTION = re.compile(rf"本章第{N}节(?:至第{N}节)?((?:、|和|以及)第{NUM}节)*")
+RE_SECTION = re.compile(rf"本章第{N}节(?:至第{N}节)?((?:、|和|以及|或者)第{NUM}节)*")
 RE_THIS_ITEM = re.compile(rf"本(条|款){P_ITEMS}")   # 本条第一项（条下只有一款时）/ 本款第二项
 SELF = r"本(?:法|条例|办法|规定|细则|解释|规则|决定)"   # 各类文件指称自己的方式
 RE_CHAPTER = re.compile(rf"(?:本法第{N}编|本编|{SELF})第{N}章(?:第{N}节)?")  # 1 编(缺省=本编), 2 章, 3 节
@@ -124,7 +124,9 @@ RE_ART = re.compile(
     rf"(?:{P_ITEMS})?"                      # 6 项, 7 至项, 8 更多项
 )
 # "第一款第一项至第三项规定的财产或者第五项规定的……"：隔开的"第五项"沿用前面的条和款
-RE_LONE_ITEM = re.compile(rf"第{N}项")
+RE_LONE_ITEM = re.compile(rf"第{N}项(?:至第{N}项)?")
+# 其他法律的编、章、节："海商法第八章""民法典第二编第六章""宪法第三章第五节""刑法分则第四章、第五章"
+RE_EXT_PART = re.compile(rf"第{N}编(?:第{N}章(?:第{N}节)?)?|第{N}章(?:第{N}节)?")
 RE_PREV_ART = re.compile(rf"前条(?:第{N}款)?(?:{P_ITEMS})?")
 RE_THIS_PARA = re.compile(rf"(本条)?第{N}款(?:{P_ITEMS})?")
 RE_PREV_PARAS = re.compile(rf"前(两|三)?款(?:{P_ITEMS})?")
@@ -151,7 +153,7 @@ MISSING_TIAO = re.compile(rf"第{NUM}$")   # "刑法第二百三十六第三款"
 RXS = [("ext", RE_EXTERNAL), ("chap", RE_CHAPTER), ("book", RE_BOOK), ("sec", RE_SECTION),
        ("thisitem", RE_THIS_ITEM),
        ("art", RE_ART), ("prevart", RE_PREV_ART), ("para", RE_THIS_PARA),
-       ("prevparas", RE_PREV_PARAS), ("item", RE_LONE_ITEM)]
+       ("prevparas", RE_PREV_PARAS), ("item", RE_LONE_ITEM), ("extpart", RE_EXT_PART)]
 
 
 @dataclass
@@ -310,11 +312,24 @@ def extract(article: Article, chapter_key: tuple[int, int] | None,
                 last = _Last(m.end(), False, me, k - 1)
             elif name == "item":
                 prev = [c for c in item_ctx if c[0] <= start]
-                if not prev:
+                lo = cn2int(m.group(1))
+                hi = cn2int(m.group(2)) if m.group(2) else lo
+                if prev:
+                    _, art, p = prev[-1]
+                elif j > 0:
+                    # 项里说"第一项、第二项"，指同一款的其他项（"数量虽未分别达到第一项、第二项规定标准"）
+                    art, p = me, k
+                else:
                     continue
-                _, art, p = prev[-1]
-                add(m, "relative", Target("item", a=art[0], p=p, i=cn2int(m.group(1)), s=art[1]))
+                for i in range(lo, hi + 1):
+                    add(m, "relative", Target("item", a=art[0], p=p, i=i, s=art[1]))
                 last = _Last(m.end(), False, art, p)
+            elif name == "extpart":
+                if not ((cont and last.external) or _other_law_before(text[max(0, start - 22):start])):
+                    continue
+                add(m, "external", Target("external", a=0, law="?部分"))
+                last = _Last(m.end(), True, None, None)
+                seen_external = True
             claimed_to = m.end()
     return refs
 

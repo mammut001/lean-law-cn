@@ -245,10 +245,15 @@ def appendix : List String :=
    "(二)矿产产地资料汇编、矿产储量表、成矿远景区划、矿产资源总量预测、矿产资源分析以及地质志、矿产志等综合资料。",
    "十、专项研究地质资料，包括：旅游地质、农业地质、天体地质、深部地质、火山地质、第四纪地质、新构造运动、冰川地质、黄土地质、冻土地质以及土壤、沼泽调查、极地地质等地质资料。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "地质资料管理条例", category := "行政法规",
     published := "2017-03-01", effective := "", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3e98bd016f42435ae50416

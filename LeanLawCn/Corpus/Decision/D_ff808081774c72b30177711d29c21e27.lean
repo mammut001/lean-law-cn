@@ -20,10 +20,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "全国人民代表大会常务委员会关于中国人民解放军保卫部门对军队内部发生的刑事案件行使公安机关的侦查、拘留、预审和执行逮捕的职权的决定", category := "有关法律问题和重大问题的决定（部分）",
     published := "", effective := "1993-12-29", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808081774c72b30177711d29c21e27

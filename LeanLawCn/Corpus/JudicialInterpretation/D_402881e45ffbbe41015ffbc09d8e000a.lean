@@ -172,10 +172,15 @@ def appendix : List String :=
    "第二十六条　外国人、无国籍人旁听庭审活动，外国媒体记者报道庭审活动，应当遵守本规则。",
    "第二十七条　本规则自2016年5月1日起施行；最高人民法院此前发布的司法解释及规范性文件与本规则不一致的，以本规则为准。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于修改《中华人民共和国人民法院法庭规则》的决定", category := "司法解释",
     published := "2016-04-13", effective := "2016-05-01", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffbc09d8e000a

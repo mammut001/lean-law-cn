@@ -93,10 +93,15 @@ def appendix : List String :=
    "第十六条　最高人民法院再审裁判或者复查驳回的案件，再审申请人或申诉人仍不服提出再审申请或申诉的，不予受理。",
    "第十七条　本意见自2002年11月1日起施行。以前有关再审立案的规定与本意见不一致的，按本意见执行。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院印发《关于规范人民法院再审立案的若干意见（试行）》的通知", category := "司法解释",
     published := "2002-09-10", effective := "2002-11-01", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46000e2790160018376e3063b

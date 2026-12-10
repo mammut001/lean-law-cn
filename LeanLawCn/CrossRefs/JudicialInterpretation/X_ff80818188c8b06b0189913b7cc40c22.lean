@@ -16,7 +16,7 @@ namespace LeanLawCn.CrossRefs.JudicialInterpretation.X_ff80818188c8b06b0189913b7
 /-- 引用《中华人民共和国刑法》（`LeanLawCn.Corpus.Law.D_ff808181796a636a0179822a19640c92`，2021-03-01 施行的现行文本）13 处，都找得到。 -/
 def to_D_ff808181796a636a0179822a19640c92 : List Ref :=
   [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第二百三十六条第二款", target := .para 236 2 },
-   { fromArticle := 1, fromPara := 2, fromItem := 0, piece := 5, text := "第二百三十六条第一款", target := .para 236 1 },
+   { fromArticle := 1, fromPara := 2, fromItem := 0, piece := 3, text := "第二百三十六条第一款", target := .para 236 1 },
    { fromArticle := 2, fromPara := 1, fromItem := 0, piece := 1, text := "第二百三十六条第三款第一项", target := .item 236 3 1 },
    { fromArticle := 3, fromPara := 1, fromItem := 0, piece := 1, text := "第二百三十六条第三款第五项", target := .item 236 3 5 },
    { fromArticle := 5, fromPara := 1, fromItem := 0, piece := 1, text := "第二百三十六条之一", target := .article ⟨236, 1⟩ },

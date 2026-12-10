@@ -158,7 +158,7 @@ def a22 : Article :=
 def a23 : Article :=
   { num := 23, path := "",
     paras := [
-    ⟨["当事人依照民事诉讼法第十五章第七节的规定，申请拍卖船舶实现船舶担保物权的，由船舶所在地或船籍港所在地的海事法院管辖，按照海事诉讼特别程序法以及本规定关于船舶拍卖受偿程序的规定处理。"], []⟩] }
+    ⟨["当事人依照民事诉讼法", "第十五章第七节", "的规定，申请拍卖船舶实现船舶担保物权的，由船舶所在地或船籍港所在地的海事法院管辖，按照海事诉讼特别程序法以及本规定关于船舶拍卖受偿程序的规定处理。"], []⟩] }
 
 /-- 第24条 -/
 def a24 : Article :=
@@ -219,10 +219,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于扣押与拍卖船舶适用法律若干问题的规定", category := "司法解释",
     published := "2015-02-28", effective := "2015-03-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb5db269000b

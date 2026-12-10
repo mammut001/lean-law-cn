@@ -27,10 +27,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民检察院关于以暴力威胁方法阻碍事业编制人员依法执行行政执法职务是否可对侵害人以妨害公务罪论处的批复", category := "司法解释",
     published := "2000-04-24", effective := "2000-04-24", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb76b4c10284

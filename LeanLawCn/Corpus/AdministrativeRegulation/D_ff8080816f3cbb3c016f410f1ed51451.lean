@@ -184,10 +184,15 @@ def appendix : List String :=
    "(一)孕期禁忌从事的劳动范围的第一项、第三项、第九项；",
    "(二)作业场所空气中锰、氟、溴、甲醇、有机磷化合物、有机氯化合物等有毒物质浓度超过国家职业卫生标准的作业。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "女职工劳动保护特别规定", category := "行政法规",
     published := "2012-04-28", effective := "", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f410f1ed51451

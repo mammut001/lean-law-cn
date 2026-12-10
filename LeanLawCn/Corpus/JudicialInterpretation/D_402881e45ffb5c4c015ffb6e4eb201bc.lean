@@ -31,10 +31,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于对上海市高级人民法院等就涉及中国国际经济贸易仲裁委员会及其原分会等仲裁机构所作仲裁裁决司法审查案件请示问题的批复", category := "司法解释",
     published := "2015-07-15", effective := "2015-07-17", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb6e4eb201bc

@@ -23,10 +23,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于人民法院赔偿委员会依照《中华人民共和国国家赔偿法》第三十条规定纠正原生效的赔偿委员会决定应如何适用人身自由赔偿标准问题的批复", category := "司法解释",
     published := "2014-06-30", effective := "2014-08-01", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb0c10015ffb3256b900f8

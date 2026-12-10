@@ -128,10 +128,15 @@ def appendix : List String :=
    "五、各种抗生素滤渣",
    "40.抗生素滤渣：该类物质是抗生素类产品生产过程中产生的工业“三废”，因含有微量抗生素成分，在饲料和饲养过程中使用后对动物有一定的促生长作用。但对养殖业的危害很大，一是容易引起耐药性；二是由于未做安全性试验，存在各种安全隐患。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理非法生产、销售、使用禁止在饲料和动物饮用水中使用的药品等刑事案件具体应用法律若干问题的解释", category := "司法解释",
     published := "2002-08-16", effective := "2002-08-23", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb73110e021e

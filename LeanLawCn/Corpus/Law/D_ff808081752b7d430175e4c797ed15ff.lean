@@ -189,10 +189,15 @@ def appendix : List String :=
    "中华人民共和国国徽方格墨线图",
    "中华人民共和国国徽纵断面图"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国国徽法", category := "法律",
     published := "2020-10-17", effective := "2021-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff808081752b7d430175e4c797ed15ff

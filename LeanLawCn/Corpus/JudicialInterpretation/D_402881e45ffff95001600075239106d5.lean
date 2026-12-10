@@ -54,10 +54,15 @@ def appendix : List String :=
    "五、有些犯罪分子参加几起共同犯罪活动，应如何办理这些案件？",
    "对这类案件，应分案判处，不能凑合成一案处理。某罪犯主要参加那个案件的共同犯罪活动，就列入那个案件去处理（在该犯参加的其他案件中可注明该犯已另案处理）。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院、公安部印发《关于当前办理集团犯罪案件中具体应用法律的若干问题的解答》的通知", category := "司法解释",
     published := "1984-06-15", effective := "1984-06-15", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffff95001600075239106d5

@@ -10,6 +10,7 @@ import { Seal } from "@/components/seal"
 import { cn2int, flkDetail, int2cn, leanFile } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { DocPicker } from "./doc-picker"
+import { DocTable } from "@/components/doc-table"
 
 export const CIVIL_CODE = "ff808081729d1efe01729d50b5c500bf"
 export const LABOR_CONTRACT_LAW = "2c909fdd678bf17901678bf74d7106b3"
@@ -203,8 +204,8 @@ export function LawBrowser() {
           <DocHeader doc={doc} faults={faults} />
           {doc.articles.length === 0 ? (
             <div className="max-w-[46rem] space-y-6">
-              <Plain lines={doc.preamble} />
-              {doc.appendix.length > 0 && <Plain title="附件" lines={doc.appendix} />}
+              <Plain lines={doc.preamble} tables={doc.tables} />
+              {doc.appendix.length > 0 && <Plain title="附件" lines={doc.appendix} tables={doc.tables} />}
             </div>
           ) : (
             <div
@@ -222,7 +223,7 @@ export function LawBrowser() {
               )}
 
               <div ref={listRef} className="min-w-0 space-y-6">
-                {!searchHits && groupIdx === 0 && doc.preamble.length > 0 && <Plain lines={doc.preamble} />}
+                {!searchHits && groupIdx === 0 && doc.preamble.length > 0 && <Plain lines={doc.preamble} tables={doc.tables} />}
                 <p className="text-sm text-ink-3">
                   {searchHits
                     ? `含“${query.trim()}”的条文：${searchHits.length === 60 ? "前 60 条" : `${searchHits.length} 条`}`
@@ -280,7 +281,7 @@ export function LawBrowser() {
                   </div>
                 )}
                 {!searchHits && groupIdx === groups.length - 1 && doc.appendix.length > 0 && (
-                  <Plain title="附件" lines={doc.appendix} />
+                  <Plain title="附件" lines={doc.appendix} tables={doc.tables} />
                 )}
               </div>
 
@@ -452,7 +453,6 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
           有 {faults} 处引用在本文件里找不到目标，原文中用红色波浪线标出。
         </p>
       )}
-      {doc.tables > 0 && <p className="text-sm text-ink-3">原文有 {doc.tables} 个表格，这里没有收入，请看数据库原文。</p>}
     </div>
   )
 }
@@ -561,16 +561,22 @@ function CitedBy({
   )
 }
 
-function Plain({ title, lines }: { title?: string; lines: string[] }) {
+function Plain({ title, lines, tables = [] }: { title?: string; lines: string[]; tables?: string[][][] }) {
   return (
     <div className="space-y-2">
       {title && <p className="font-serif text-lg text-ink">{title}</p>}
       <div className="law space-y-1">
-        {lines.map((t, i) => (
-          <p key={i} className="indent-[2em] whitespace-pre-line">
-            {t}
-          </p>
-        ))}
+        {lines.map((t, i) => {
+          const m = t.match(/^〔表(\d+)〕$/)
+          const tbl = m ? tables[Number(m[1]) - 1] : undefined
+          return tbl ? (
+            <DocTable key={i} rows={tbl} />
+          ) : (
+            <p key={i} className="indent-[2em] whitespace-pre-line">
+              {t}
+            </p>
+          )
+        })}
       </div>
     </div>
   )

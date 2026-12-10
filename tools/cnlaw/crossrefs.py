@@ -119,6 +119,22 @@ def aliases(texts) -> dict[str, str]:
     return out
 
 
+RE_PART = re.compile(rf"^(?:第{N}编)?(?:第{N}章)?(?:第{N}节)?$")
+
+
+def part_targets(text: str, hint: int | None) -> list[Target]:
+    """其他法律的编、章、节："第二编第六章""第三章第五节""第八章""第一编"。hint 是前面"分则""总则"给出的编；
+    都没有时编号记为 0，查找时再看被引法律哪一编有这一章。"""
+    m = RE_PART.match(text)
+    if not m or not any(m.groups()):
+        return []
+    b = cn2int(m.group(1)) if m.group(1) else (hint or 0)
+    if not m.group(2):
+        return [Target("book", a=b)] if m.group(1) and not m.group(3) else []
+    c = cn2int(m.group(2))
+    return [Target("section", a=b, p=c, b=cn2int(m.group(3)))] if m.group(3) else [Target("chapter", a=b, p=c)]
+
+
 def targets(text: str) -> list[Target]:
     """从"第N条…"里读出目标；一处引用列了几项就有几个目标。"""
     m = RE_TARGET.search(text)
@@ -152,9 +168,18 @@ def resolve(citing, refs: list[Ref], segments: dict, lib: Library, docs: dict,
         text = segments[key]
         law, old = None, False        # 这一段里最近提到的法律
         last_art: Target | None = None
+        hint = None                   # "分则""总则"
         for r in sorted(rs, key=lambda r: r.start):
             ts: list[Target] = []
-            if r.text.startswith("《"):
+            if r.target.law == "?部分":
+                before = TAIL.sub("", text[max(0, r.start - 40):r.start])
+                found = law_before(before, names, lib.suffixes, mentioned)
+                if found:
+                    law, old = found
+                    law = extra.get(law, law) or None
+                    hint = 2 if before.endswith("分则") else 1 if before.endswith("总则") else None
+                ts = part_targets(r.text, hint)
+            elif r.text.startswith("《"):
                 law = r.target.law
                 old = bool(OLD.search(text[max(0, r.start - 4):r.start]))
                 ts = targets(r.text)
@@ -181,9 +206,16 @@ def resolve(citing, refs: list[Ref], segments: dict, lib: Library, docs: dict,
             if not ts or law is None:
                 out.append(XRef(r, law or "", "unparsed", note="没认出法律名或条号"))
                 continue
-            if ts[0].kind != "articleRange":
+            if ts[0].kind in ("article", "para", "item", "itemOfArticle"):
                 last_art = ts[0]
             cited = lib.version(law, citing)
+            if cited is not None and cited.bbbs in docs and ts[0].kind in ("chapter", "section") and ts[0].a == 0:
+                # 没写哪一编："刑法第六章"。被引法律只有一编有这一章时就是它；几编都有（刑法第三章）就认不出
+                books = sorted({b for b, c in docs[cited.bbbs].sections if c == ts[0].p}) or [1]
+                if len(books) > 1:
+                    out.append(XRef(r, law, "unparsed", note="没说是哪一编的章"))
+                    continue
+                ts = [Target(t.kind, a=books[0], p=t.p, b=t.b) for t in ts]
             for t in ts:
                 x = XRef(r, law, "", t, cited)
                 if old:

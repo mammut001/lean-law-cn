@@ -22,7 +22,7 @@ def a1 : Article :=
 def a2 : Article :=
   { num := 2, path := "",
     paras := [
-    ⟨["涉外海事侵权纠纷案件和海上运输合同纠纷案件的管辖，适用民事诉讼法第二十五章的规定；民事诉讼法第二十五章没有规定的，适用海事诉讼特别程序法", "第六条第二款", "（一）、（二）项的规定和民事诉讼法的其他有关规定。"], []⟩] }
+    ⟨["涉外海事侵权纠纷案件和海上运输合同纠纷案件的管辖，适用民事诉讼法", "第二十五章", "的规定；民事诉讼法", "第二十五章", "没有规定的，适用海事诉讼特别程序法", "第六条第二款", "（一）、（二）项的规定和民事诉讼法的其他有关规定。"], []⟩] }
 
 /-- 第3条 -/
 def a3 : Article :=
@@ -241,7 +241,7 @@ def a37 : Article :=
 def a38 : Article :=
   { num := 38, path := "",
     paras := [
-    ⟨["海事请求人申请扣押船用燃油、物料的，除适用海事诉讼特别程序法", "第五十条", "的规定外，还可以适用海事诉讼特别程序法第三章第一节的规定。"], []⟩] }
+    ⟨["海事请求人申请扣押船用燃油、物料的，除适用海事诉讼特别程序法", "第五十条", "的规定外，还可以适用海事诉讼特别程序法", "第三章第一节", "的规定。"], []⟩] }
 
 /-- 第39条 -/
 def a39 : Article :=
@@ -675,10 +675,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于适用《中华人民共和国海事诉讼特别程序法》若干问题的解释", category := "司法解释",
     published := "2003-01-06", effective := "2003-02-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46000e279016001ad832908ed

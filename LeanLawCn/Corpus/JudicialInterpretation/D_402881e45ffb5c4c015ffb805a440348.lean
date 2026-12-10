@@ -12,7 +12,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb805a44
 
 内部引用一共 2 处，按能否找到目标分成 `refs`（2 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。
 
-原文有 1 个表格，没有收入。 -/
+原文有 1 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -92,12 +92,18 @@ def preamble : List String :=
 
 /-- 附件。 -/
 def appendix : List String :=
-  ["附表："]
+  ["附表：",
+   "〔表1〕"]
+
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["序号", "通用名称", "中文名称", "英文名称", "分子式", "CAS号"], ["", "", "化学名", "别名", "化学名（英文）", "别名（英文）", "", ""], ["1", "毒鼠强", "2，6－二硫－1，3，5，7－四氮三环[3，3，1，1，3，7]癸烷－2，2，6，6－四氧化物", "四亚甲基二砜四胺", "2，6－dithia－1，3，5，7－tetra－zatricyclo－[3，3，1，1，3，7]decane－2，2，6，6－tetraoside", "tetramine", "C4H9N4O4S2", "80－12－6"], ["2", "氟乙酰胺", "氟乙酰胺", "敌蚜胺", "Fluoroacetamide", "Fluokil 100", "C2H4FNO", "640－19－7"], ["3", "氟乙酸钠", "氟乙酸钠", "一氟乙酸钠", "Sodium monofluo fluoroacetate", "Compound 1080", "C2H2FNaO2", "62－74－8"], ["4", "毒鼠硅", "1－（对氯苯基）－2，8，9－三氧－5氮－1硅双环（3，3，3）十二烷", "氯硅宁、硅灭鼠", "1－（p－chloropeny1）－2，8，9－trioxo－5－nitrigen－1－silicon－dicyclo－（3，3，3）undencane", "RS－150，\nsilatrane", "C12H6CINO3Si", "29025－67－0"], ["5", "甘氟", "1，3－二氟内醇－2和1－氯－3氟丙醇－2混合物", "伏鼠酸、鼠甘伏", "1，3－difluoirhydrine of glycerin and 2－chloroflurohydrine of glycerin", "Glyfuor\nGliftor", "C3H6F2O，\nC3H6CIFO", ""]]]
 
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理非法制造、买卖、运输、储存毒鼠强等禁用剧毒化学品刑事案件具体应用法律若干问题的解释", category := "司法解释",
     published := "2003-09-04", effective := "2003-10-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb5c4c015ffb805a440348

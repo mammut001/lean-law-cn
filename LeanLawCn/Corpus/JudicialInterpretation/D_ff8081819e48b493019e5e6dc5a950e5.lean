@@ -48,7 +48,7 @@ def a5 : Article :=
 def a6 : Article :=
   { num := 6, path := "",
     paras := [
-    ⟨["海商法施行前出具的电子运输记录引起的纠纷，适用海商法第四章第五节有关电子运输记录的规定。"], []⟩] }
+    ⟨["海商法施行前出具的电子运输记录引起的纠纷，适用海商法", "第四章第五节", "有关电子运输记录的规定。"], []⟩] }
 
 /-- 第7条 -/
 def a7 : Article :=
@@ -104,10 +104,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于适用《中华人民共和国海商法》时间效力的若干规定", category := "司法解释",
     published := "2026-04-27", effective := "2026-05-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff8081819e48b493019e5e6dc5a950e5

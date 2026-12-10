@@ -70,7 +70,7 @@ def a8 : Article :=
 def a9 : Article :=
   { num := 9, path := "",
     paras := [
-    ⟨["赔偿委员会审理赔偿案件，可以组织赔偿义务机关与赔偿请求人就赔偿方式、赔偿项目和赔偿数额依照国家赔偿法第四章的规定进行协商。"], []⟩] }
+    ⟨["赔偿委员会审理赔偿案件，可以组织赔偿义务机关与赔偿请求人就赔偿方式、赔偿项目和赔偿数额依照国家赔偿法", "第四章", "的规定进行协商。"], []⟩] }
 
 /-- 第10条 -/
 def a10 : Article :=
@@ -207,10 +207,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于人民法院赔偿委员会审理国家赔偿案件程序的规定", category := "司法解释",
     published := "2011-03-17", effective := "2011-03-22", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc49b92708f4

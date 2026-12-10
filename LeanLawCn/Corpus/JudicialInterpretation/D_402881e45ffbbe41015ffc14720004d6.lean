@@ -34,10 +34,15 @@ def appendix : List String :=
    "我们认为，行为人将淫秽物品一经出售，违法行为即告终结，根据《治安管理处罚条例》第十八条第一款的规定，其追溯期限应从出售之日起计算，在六个月内公安机关没有发现的，不再处罚。所谓继续状态是指行为人直接实施的出卖淫秽物品的行为处于继续状态，而不是行为人出售造成的后果延续。",
    "如何计算为当，请批示。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院行政审判庭关于出售淫秽物品如何计算追溯期限问题的电话答复", category := "司法解释",
     published := "1991-08-21", effective := "1991-08-21", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc14720004d6

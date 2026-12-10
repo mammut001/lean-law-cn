@@ -412,10 +412,15 @@ def appendix : List String :=
    "一、第一类、第二类所列物质可能存在的盐类，也纳入管制。",
    "二、带有*标记的品种为第一类中的药品类易制毒化学品，第一类中的药品类易制毒化学品包括原料药及其单方制剂。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "易制毒化学品管理条例", category := "行政法规",
     published := "2018-09-18", effective := "", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f4127f5f31a36

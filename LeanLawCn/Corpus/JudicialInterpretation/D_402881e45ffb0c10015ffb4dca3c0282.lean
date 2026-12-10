@@ -51,7 +51,7 @@ def a5 : Article :=
 def a6 : Article :=
   { num := 6, path := "",
     paras := [
-    ⟨["具有下列情形之一的，应当认定为刑法第六章第三节规定的“偷越国（边）境”行为："], [["（一）没有出入境证件出入国（边）境或者逃避接受边防检查的；"], ["（二）使用伪造、变造、无效的出入境证件出入国（边）境的；"], ["（三）使用他人出入境证件出入国（边）境的；"], ["（四）使用以虚假的出入境事由、隐瞒真实身份、冒用他人身份证件等方式骗取的出入境证件出入国（边）境的；"], ["（五）采用其他方式非法出入国（边）境的。"]]⟩] }
+    ⟨["具有下列情形之一的，应当认定为刑法", "第六章第三节", "规定的“偷越国（边）境”行为："], [["（一）没有出入境证件出入国（边）境或者逃避接受边防检查的；"], ["（二）使用伪造、变造、无效的出入境证件出入国（边）境的；"], ["（三）使用他人出入境证件出入国（边）境的；"], ["（四）使用以虚假的出入境事由、隐瞒真实身份、冒用他人身份证件等方式骗取的出入境证件出入国（边）境的；"], ["（五）采用其他方式非法出入国（边）境的。"]]⟩] }
 
 /-- 第7条 -/
 def a7 : Article :=
@@ -123,10 +123,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理妨害国（边）境管理刑事案件应用法律若干问题的解释", category := "司法解释",
     published := "2012-12-12", effective := "2012-12-20", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffb0c10015ffb4dca3c0282

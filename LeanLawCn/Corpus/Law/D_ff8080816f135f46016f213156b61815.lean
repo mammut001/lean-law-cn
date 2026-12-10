@@ -12,7 +12,7 @@ namespace LeanLawCn.Corpus.Law.D_ff8080816f135f46016f213156b61815
 
 内部引用一共 10 处，按能否找到目标分成 `refs`（10 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。
 
-原文有 1 个表格，没有收入。 -/
+原文有 1 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -167,12 +167,18 @@ def preamble : List String :=
 /-- 附件。 -/
 def appendix : List String :=
   ["附：",
-   "各省、自治区、直辖市耕地占用税平均税率表"]
+   "各省、自治区、直辖市耕地占用税平均税率表",
+   "〔表1〕"]
+
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["省、自治区、直辖市", "平均税额\n（元/平方米）"], ["上海", "45"], ["北京", "40"], ["天津", "35"], ["江苏、浙江、福建、广东", "30"], ["辽宁、湖北、湖南", "25"], ["河北、安徽、江西、山东、河南、重庆、四川", "22.5"], ["广西、海南、贵州、云南、陕西", "20"], ["山西、吉林、黑龙江", "17.5"], ["内蒙古、西藏、甘肃、青海、宁夏、新疆", "12.5"]]]
 
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国耕地占用税法", category := "法律",
     published := "2018-12-29", effective := "2019-09-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff8080816f135f46016f213156b61815

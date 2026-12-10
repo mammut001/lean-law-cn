@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_ff8081817ab231eb017abd617ef70519
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8081817ab231eb017abd617ef70519` 的官方 docx，SHA-256 `ce80e015275aebdd898871cfd349a078b1aff5416f67ce9a4f334ac59dcdcbcc`。
 
-内部引用一共 36 处，按能否找到目标分成 `refs`（36 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 38 处，按能否找到目标分成 `refs`（38 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -684,7 +684,7 @@ def a99 : Article :=
   { num := 99, path := "第七章 法律责任",
     paras := [
     ⟨["有下列行为之一的，由公安机关交通管理部门处二百元以上二千元以下罚款："], [["（一）未取得机动车驾驶证、机动车驾驶证被吊销或者机动车驾驶证被暂扣期间驾驶机动车的；"], ["（二）将机动车交由未取得机动车驾驶证或者机动车驾驶证被吊销、暂扣的人驾驶的；"], ["（三）造成交通事故后逃逸，尚不构成犯罪的；"], ["（四）机动车行驶超过规定时速百分之五十的；"], ["（五）强迫机动车驾驶人违反道路交通安全法律、法规和机动车安全驾驶要求驾驶机动车，造成交通事故，尚不构成犯罪的；"], ["（六）违反交通管制的规定强行通行，不听劝阻的；"], ["（七）故意损毁、移动、涂改交通设施，造成危害后果，尚不构成犯罪的；"], ["（八）非法拦截、扣留机动车辆，不听劝阻，造成交通严重阻塞或者较大财产损失的。"]]⟩,
-    ⟨["行为人有", "前款第二项、第四项", "情形之一的，可以并处吊销机动车驾驶证；有", "第一项", "、", "第三项", "、", "第五项", "至", "第八项", "情形之一的，可以并处十五日以下拘留。"], []⟩] }
+    ⟨["行为人有", "前款第二项、第四项", "情形之一的，可以并处吊销机动车驾驶证；有", "第一项", "、", "第三项", "、", "第五项至第八项", "情形之一的，可以并处十五日以下拘留。"], []⟩] }
 
 /-- 第100条 -/
 def a100 : Article :=
@@ -893,7 +893,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第124条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 124).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（36 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（38 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 9, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 9 1 },
    { fromArticle := 9, fromPara := 2, fromItem := 0, piece := 3, text := "前款", target := .para 9 1 },
@@ -912,8 +912,10 @@ def refs : List Ref :=
    { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第四项", target := .item 99 1 4 },
    { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 3, text := "第一项", target := .item 99 1 1 },
    { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 5, text := "第三项", target := .item 99 1 3 },
-   { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 7, text := "第五项", target := .item 99 1 5 },
-   { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 9, text := "第八项", target := .item 99 1 8 },
+   { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 7, text := "第五项至第八项", target := .item 99 1 5 },
+   { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 7, text := "第五项至第八项", target := .item 99 1 6 },
+   { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 7, text := "第五项至第八项", target := .item 99 1 7 },
+   { fromArticle := 99, fromPara := 2, fromItem := 0, piece := 7, text := "第五项至第八项", target := .item 99 1 8 },
    { fromArticle := 100, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 100 1 },
    { fromArticle := 100, fromPara := 3, fromItem := 0, piece := 1, text := "本条第一款", target := .para 100 1 },
    { fromArticle := 103, fromPara := 4, fromItem := 0, piece := 1, text := "本条第三款", target := .para 103 3 },
@@ -946,10 +948,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国道路交通安全法", category := "法律",
     published := "2021-04-29", effective := "2021-04-29", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff8081817ab231eb017abd617ef70519

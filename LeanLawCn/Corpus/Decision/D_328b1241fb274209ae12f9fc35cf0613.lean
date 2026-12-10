@@ -40,10 +40,15 @@ def appendix : List String :=
    "五　隔音符号",
    "ɑ，o，e开头的音节连接在其他音节后面的时候，如果音节的界限发生混淆，用隔音符号（’）隔开，例如：pi’ɑo（皮袄）。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国第一届全国人民代表大会第五次会议关于汉语拼音方案的决议", category := "有关法律问题和重大问题的决定（部分）",
     published := "1958-02-11", effective := "1958-02-11", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_328b1241fb274209ae12f9fc35cf0613

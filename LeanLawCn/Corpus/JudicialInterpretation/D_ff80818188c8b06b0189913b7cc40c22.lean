@@ -10,14 +10,14 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_ff80818188c8b06b0189913b7cc4
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff80818188c8b06b0189913b7cc40c22` 的官方 docx，SHA-256 `c3910993fdf8bf5f1a55e2c0682349df6dfe4797906c98667280eeeb33f5f354`。
 
-内部引用一共 5 处，按能否找到目标分成 `refs`（5 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 4 处，按能否找到目标分成 `refs`（4 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
     ⟨["奸淫幼女的，依照刑法", "第二百三十六条第二款", "的规定从重处罚。具有下列情形之一的，应当适用较重的从重处罚幅度："], [["（一）负有特殊职责的人员实施奸淫的；"], ["（二）采用暴力、胁迫等手段实施奸淫的；"], ["（三）侵入住宅或者学生集体宿舍实施奸淫的；"], ["（四）对农村留守女童、严重残疾或者精神发育迟滞的被害人实施奸淫的；"], ["（五）利用其他未成年人诱骗、介绍、胁迫被害人的；"], ["（六）曾因强奸、猥亵犯罪被判处刑罚的。"]]⟩,
-    ⟨["强奸已满十四周岁的未成年女性，具有", "前款第一项、第三项", "至", "第六项", "规定的情形之一，或者致使被害人轻伤、患梅毒、淋病等严重性病的，依照刑法", "第二百三十六条第一款", "的规定定罪，从重处罚。"], []⟩] }
+    ⟨["强奸已满十四周岁的未成年女性，具有", "前款第一项、第三项", "至第六项规定的情形之一，或者致使被害人轻伤、患梅毒、淋病等严重性病的，依照刑法", "第二百三十六条第一款", "的规定定罪，从重处罚。"], []⟩] }
 
 /-- 第2条 -/
 def a2 : Article :=
@@ -132,11 +132,10 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第16条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 16).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（5 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（4 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 1, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项、第三项", target := .item 1 1 1 },
    { fromArticle := 1, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项、第三项", target := .item 1 1 3 },
-   { fromArticle := 1, fromPara := 2, fromItem := 0, piece := 3, text := "第六项", target := .item 1 1 6 },
    { fromArticle := 9, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 9 1 },
    { fromArticle := 14, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 14 1 }]
 
@@ -158,10 +157,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院  最高人民检察院关于办理强奸、猥亵未成年人刑事案件适用法律若干问题的解释", category := "司法解释",
     published := "2023-05-24", effective := "2023-06-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff80818188c8b06b0189913b7cc40c22

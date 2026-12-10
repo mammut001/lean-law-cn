@@ -65,7 +65,7 @@ def a8 : Article :=
 def a9 : Article :=
   { num := 9, path := "",
     paras := [
-    ⟨["机动车存在产品缺陷导致交通事故造成损害，当事人请求生产者或者销售者依照民法典第七编第四章的规定承担赔偿责任的，人民法院应予支持。"], []⟩] }
+    ⟨["机动车存在产品缺陷导致交通事故造成损害，当事人请求生产者或者销售者依照民法典", "第七编第四章", "的规定承担赔偿责任的，人民法院应予支持。"], []⟩] }
 
 /-- 第10条 -/
 def a10 : Article :=
@@ -225,10 +225,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于审理道路交通事故损害赔偿案件适用法律若干问题的解释", category := "司法解释",
     published := "2020-12-29", effective := "2021-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff808181799def980179b09032ff17a9

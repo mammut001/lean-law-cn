@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffbfc111a
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `402881e45ffbbe41015ffbfc111a0350` 的官方 docx，SHA-256 `6af005494910231ce4a4a29b68d57f253e0ac68423a2e5883824df2326acb6c2`。
 
-内部引用一共 11 处，按能否找到目标分成 `refs`（11 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 21 处，按能否找到目标分成 `refs`（21 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -41,7 +41,7 @@ def a4 : Article :=
 def a5 : Article :=
   { num := 5, path := "",
     paras := [
-    ⟨["非法获取、出售或者提供公民个人信息，具有下列情形之一的，应当认定为刑法", "第二百五十三条之一", "规定的“情节严重”："], [["（一）出售或者提供行踪轨迹信息，被他人用于犯罪的；"], ["（二）知道或者应当知道他人利用公民个人信息实施犯罪，向其出售或者提供的；"], ["（三）非法获取、出售或者提供行踪轨迹信息、通信内容、征信信息、财产信息五十条以上的；"], ["（四）非法获取、出售或者提供住宿信息、通信记录、健康生理信息、交易信息等其他可能影响人身、财产安全的公民个人信息五百条以上的；"], ["（五）非法获取、出售或者提供第三项、第四项规定以外的公民个人信息五千条以上的；"], ["（六）数量未达到第三项至第五项规定标准，但是按相应比例合计达到有关数量标准的；"], ["（七）违法所得五千元以上的；"], ["（八）将在履行职责或者提供服务过程中获得的公民个人信息出售或者提供给他人，数量或者数额达到第三项至第七项规定标准一半以上的；"], ["（九）曾因侵犯公民个人信息受过刑事处罚或者二年内受过行政处罚，又非法获取、出售或者提供公民个人信息的；"], ["（十）其他情节严重的情形。"]]⟩,
+    ⟨["非法获取、出售或者提供公民个人信息，具有下列情形之一的，应当认定为刑法", "第二百五十三条之一", "规定的“情节严重”："], [["（一）出售或者提供行踪轨迹信息，被他人用于犯罪的；"], ["（二）知道或者应当知道他人利用公民个人信息实施犯罪，向其出售或者提供的；"], ["（三）非法获取、出售或者提供行踪轨迹信息、通信内容、征信信息、财产信息五十条以上的；"], ["（四）非法获取、出售或者提供住宿信息、通信记录、健康生理信息、交易信息等其他可能影响人身、财产安全的公民个人信息五百条以上的；"], ["（五）非法获取、出售或者提供", "第三项", "、", "第四项", "规定以外的公民个人信息五千条以上的；"], ["（六）数量未达到", "第三项至第五项", "规定标准，但是按相应比例合计达到有关数量标准的；"], ["（七）违法所得五千元以上的；"], ["（八）将在履行职责或者提供服务过程中获得的公民个人信息出售或者提供给他人，数量或者数额达到", "第三项至第七项", "规定标准一半以上的；"], ["（九）曾因侵犯公民个人信息受过刑事处罚或者二年内受过行政处罚，又非法获取、出售或者提供公民个人信息的；"], ["（十）其他情节严重的情形。"]]⟩,
     ⟨["实施", "前款", "规定的行为，具有下列情形之一的，应当认定为刑法", "第二百五十三条之一第一款", "规定的“情节特别严重”："], [["（一）造成被害人死亡、重伤、精神失常或者被绑架等严重后果的；"], ["（二）造成重大经济损失或者恶劣社会影响的；"], ["（三）数量或者数额达到", "前款第三项至第八项", "规定标准十倍以上的；"], ["（四）其他情节特别严重的情形。"]]⟩] }
 
 /-- 第6条 -/
@@ -115,9 +115,19 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第13条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 13).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（11 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（21 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
-  [{ fromArticle := 5, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 5 1 },
+  [{ fromArticle := 5, fromPara := 1, fromItem := 5, piece := 1, text := "第三项", target := .item 5 1 3 },
+   { fromArticle := 5, fromPara := 1, fromItem := 5, piece := 3, text := "第四项", target := .item 5 1 4 },
+   { fromArticle := 5, fromPara := 1, fromItem := 6, piece := 1, text := "第三项至第五项", target := .item 5 1 3 },
+   { fromArticle := 5, fromPara := 1, fromItem := 6, piece := 1, text := "第三项至第五项", target := .item 5 1 4 },
+   { fromArticle := 5, fromPara := 1, fromItem := 6, piece := 1, text := "第三项至第五项", target := .item 5 1 5 },
+   { fromArticle := 5, fromPara := 1, fromItem := 8, piece := 1, text := "第三项至第七项", target := .item 5 1 3 },
+   { fromArticle := 5, fromPara := 1, fromItem := 8, piece := 1, text := "第三项至第七项", target := .item 5 1 4 },
+   { fromArticle := 5, fromPara := 1, fromItem := 8, piece := 1, text := "第三项至第七项", target := .item 5 1 5 },
+   { fromArticle := 5, fromPara := 1, fromItem := 8, piece := 1, text := "第三项至第七项", target := .item 5 1 6 },
+   { fromArticle := 5, fromPara := 1, fromItem := 8, piece := 1, text := "第三项至第七项", target := .item 5 1 7 },
+   { fromArticle := 5, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 5 1 },
    { fromArticle := 5, fromPara := 2, fromItem := 3, piece := 1, text := "前款第三项至第八项", target := .item 5 1 3 },
    { fromArticle := 5, fromPara := 2, fromItem := 3, piece := 1, text := "前款第三项至第八项", target := .item 5 1 4 },
    { fromArticle := 5, fromPara := 2, fromItem := 3, piece := 1, text := "前款第三项至第八项", target := .item 5 1 5 },
@@ -151,10 +161,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理侵犯公民个人信息刑事案件适用法律若干问题的解释", category := "司法解释",
     published := "2017-05-08", effective := "2017-06-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffbfc111a0350

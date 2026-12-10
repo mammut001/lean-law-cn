@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_3f0825ff59dd470b9716d1eb2f03f2ae
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `3f0825ff59dd470b9716d1eb2f03f2ae` 的官方 docx，SHA-256 `45e2248bdda9884ee38406454c24fd2d35b0d3d06a6043fa855d2116419d9a0c`。
 
-内部引用一共 17 处，按能否找到目标分成 `refs`（17 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 16 处，按能否找到目标分成 `refs`（16 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -29,7 +29,7 @@ def a3 : Article :=
   { num := 3, path := "第一章 总则",
     paras := [
     ⟨["在下列领域负有监督管理职责的行政机关存在违法行使职权或者不行使职权的情形，致使国家利益或者社会公共利益受到侵害的，人民检察院依据本法和有关法律的规定提起行政公益诉讼："], [["（一）生态环境和资源保护；"], ["（二）食品药品安全；"], ["（三）国有财产保护、国有土地使用权出让；"], ["（四）安全生产；"], ["（五）未成年人、妇女、老年人和残疾人等法律规定的特定群体权益保障；"], ["（六）国防利益保护和军人权益保障；"], ["（七）无障碍环境建设；"], ["（八）反电信网络诈骗；"], ["（九）文化遗产保护；"], ["（十）促进民族团结进步。"]]⟩,
-    ⟨["有下列行为之一，损害国家利益或者社会公共利益的，人民检察院依据本法和有关法律的规定提起民事公益诉讼："], [["（一）自然人、法人或者非法人组织在", "前款第一项、第二项、第四项", "至", "第十项", "所列领域实施的损害国家利益或者社会公共利益的行为；"], ["（二）经营者实施的垄断行为；"], ["（三）用人单位等侵害众多劳动者合法权益的行为；"], ["（四）个人信息处理者违反法律规定处理个人信息，侵害众多个人合法权益的行为；"], ["（五）自然人、法人或者非法人组织侵害英雄烈士的姓名、肖像、名誉、荣誉的行为。"]]⟩] }
+    ⟨["有下列行为之一，损害国家利益或者社会公共利益的，人民检察院依据本法和有关法律的规定提起民事公益诉讼："], [["（一）自然人、法人或者非法人组织在", "前款第一项、第二项、第四项", "至第十项所列领域实施的损害国家利益或者社会公共利益的行为；"], ["（二）经营者实施的垄断行为；"], ["（三）用人单位等侵害众多劳动者合法权益的行为；"], ["（四）个人信息处理者违反法律规定处理个人信息，侵害众多个人合法权益的行为；"], ["（五）自然人、法人或者非法人组织侵害英雄烈士的姓名、肖像、名誉、荣誉的行为。"]]⟩] }
 
 /-- 第4条 -/
 def a4 : Article :=
@@ -382,12 +382,11 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第53条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 53).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（17 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（16 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 3, fromPara := 2, fromItem := 1, piece := 1, text := "前款第一项、第二项、第四项", target := .item 3 1 1 },
    { fromArticle := 3, fromPara := 2, fromItem := 1, piece := 1, text := "前款第一项、第二项、第四项", target := .item 3 1 2 },
    { fromArticle := 3, fromPara := 2, fromItem := 1, piece := 1, text := "前款第一项、第二项、第四项", target := .item 3 1 4 },
-   { fromArticle := 3, fromPara := 2, fromItem := 1, piece := 3, text := "第十项", target := .item 3 1 10 },
    { fromArticle := 13, fromPara := 1, fromItem := 0, piece := 1, text := "本法第三条第一款", target := .para 3 1 },
    { fromArticle := 14, fromPara := 1, fromItem := 0, piece := 1, text := "本法第三条第二款", target := .para 3 2 },
    { fromArticle := 14, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 14 1 },
@@ -416,10 +415,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国检察公益诉讼法", category := "法律",
     published := "2026-11-06", effective := "2027-01-01", status := "尚未生效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_3f0825ff59dd470b9716d1eb2f03f2ae

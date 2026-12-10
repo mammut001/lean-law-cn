@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_ff80818181cdceb30181d801c31c
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff80818181cdceb30181d801c31c4070` 的官方 docx，SHA-256 `a8dcb7894aa019b5acd3c5f8341cde6118548cd61e6149025831265fb9917698`。
 
-内部引用一共 55 处，按能否找到目标分成 `refs`（55 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 56 处，按能否找到目标分成 `refs`（56 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -598,7 +598,7 @@ def a93 : Article :=
   { num := 93, path := "",
     paras := [
     ⟨["下列事实，当事人无须举证证明："], [["(一)自然规律以及定理、定律；"], ["(二)众所周知的事实；"], ["(三)根据法律规定推定的事实；"], ["(四)根据已知的事实和日常生活经验法则推定出的另一事实；"], ["(五)已为人民法院发生法律效力的裁判所确认的事实；"], ["(六)已为仲裁机构生效裁决所确认的事实；"], ["(七)已为有效公证文书所证明的事实。"]]⟩,
-    ⟨["前款第二项至第四项", "规定的事实，当事人有相反证据足以反驳的除外；", "第五项", "至", "第七项", "规定的事实，当事人有相反证据足以推翻的除外。"], []⟩] }
+    ⟨["前款第二项至第四项", "规定的事实，当事人有相反证据足以反驳的除外；", "第五项至第七项", "规定的事实，当事人有相反证据足以推翻的除外。"], []⟩] }
 
 /-- 第94条 -/
 def a94 : Article :=
@@ -3517,7 +3517,7 @@ def a543 : Article :=
 def a544 : Article :=
   { num := 544, path := "",
     paras := [
-    ⟨["对外国法院作出的发生法律效力的判决、裁定或者外国仲裁裁决，需要中华人民共和国法院执行的，当事人应当先向人民法院申请承认。人民法院经审查，裁定承认后，再根据民事诉讼法第三编的规定予以执行。"], []⟩,
+    ⟨["对外国法院作出的发生法律效力的判决、裁定或者外国仲裁裁决，需要中华人民共和国法院执行的，当事人应当先向人民法院申请承认。人民法院经审查，裁定承认后，再根据民事诉讼法", "第三编", "的规定予以执行。"], []⟩,
     ⟨["当事人仅申请承认而未同时申请执行的，人民法院仅对应否承认进行审查并作出裁定。"], []⟩] }
 
 /-- 第545条 -/
@@ -3658,7 +3658,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第550条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 550).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（55 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（56 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 40, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 40 1 },
    { fromArticle := 45, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 45 1 },
@@ -3668,8 +3668,9 @@ def refs : List Ref :=
    { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 0, text := "前款第二项至第四项", target := .item 93 1 2 },
    { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 0, text := "前款第二项至第四项", target := .item 93 1 3 },
    { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 0, text := "前款第二项至第四项", target := .item 93 1 4 },
-   { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 2, text := "第五项", target := .item 93 1 5 },
-   { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 4, text := "第七项", target := .item 93 1 7 },
+   { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 2, text := "第五项至第七项", target := .item 93 1 5 },
+   { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 2, text := "第五项至第七项", target := .item 93 1 6 },
+   { fromArticle := 93, fromPara := 2, fromItem := 0, piece := 2, text := "第五项至第七项", target := .item 93 1 7 },
    { fromArticle := 96, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 96 1 },
    { fromArticle := 99, fromPara := 3, fromItem := 0, piece := 1, text := "前款", target := .para 99 2 },
    { fromArticle := 111, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 111 1 },
@@ -3730,10 +3731,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于适用《中华人民共和国民事诉讼法》的解释", category := "司法解释",
     published := "2022-04-01", effective := "2022-04-10", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff80818181cdceb30181d801c31c4070

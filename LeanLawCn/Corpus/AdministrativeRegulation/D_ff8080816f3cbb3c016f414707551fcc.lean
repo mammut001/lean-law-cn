@@ -215,10 +215,15 @@ def appendix : List String :=
    "仲裁员报酬从本仲裁委员会收取的仲裁案件受理费中支付。",
    "第五十三条　本暂行规则自　　年　月　日起生效。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "重新组建仲裁机构方案", category := "行政法规",
     published := "1995-07-28", effective := "", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f414707551fcc

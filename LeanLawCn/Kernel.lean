@@ -182,6 +182,7 @@ def changedText (old new : List Article) (a : ArtId) : Bool :=
 
 /-- 一份文件：题目、类别、日期、时效性和正文。
 `preamble` 是第一条之前的文字（序言、公告，或者不分条的决定全文），`appendix` 是附件。
+`tables` 是原文里的表格（每个表格是若干行，每行若干格）；在 `preamble`、`appendix` 里，表格的位置写作“〔表N〕”。
 日期写成 `YYYY-MM-DD`，与国家法律法规数据库一致。 -/
 structure Doc where
   title : String
@@ -192,5 +193,6 @@ structure Doc where
   preamble : List String
   articles : List Article
   appendix : List String
+  tables : List (List (List String)) := []
 
 end LeanLawCn

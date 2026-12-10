@@ -66,6 +66,30 @@ HANDWRITTEN = [
     "LeanLawCn.Succession.text_1127", "LeanLawCn.Succession.text_1129",
     "LeanLawCn.Succession.second_excluded", "LeanLawCn.Succession.second_inherits",
     "LeanLawCn.Succession.first_inherits", "LeanLawCn.Succession.renounced_not_inherit",
+    "LeanLawCn.IncomeTax.quick_deduction",
+    "LeanLawCn.IncomeTax.quick_deduction2",
+    "LeanLawCn.IncomeTax.tax1_mono",
+    "LeanLawCn.IncomeTax.after1_mono",
+    "LeanLawCn.IncomeTax.example_100k",
+    "LeanLawCn.IncomeTax.monthly_from_table1",
+    "LeanLawCn.IncomeTax.bonus_24000",
+    "LeanLawCn.IncomeTax.jump_36000",
+    "LeanLawCn.IncomeTax.jump_144000",
+    "LeanLawCn.IncomeTax.jump_300000",
+    "LeanLawCn.IncomeTax.jump_420000",
+    "LeanLawCn.IncomeTax.jump_660000",
+    "LeanLawCn.IncomeTax.jump_960000",
+    "LeanLawCn.IncomeTax.dead_36000",
+    "LeanLawCn.IncomeTax.dead_144000",
+    "LeanLawCn.IncomeTax.dead_300000",
+    "LeanLawCn.IncomeTax.dead_420000",
+    "LeanLawCn.IncomeTax.dead_660000",
+    "LeanLawCn.IncomeTax.dead_960000",
+    "LeanLawCn.IncomeTax.dead_ends_tight",
+    "LeanLawCn.IncomeTax.table1_text",
+    "LeanLawCn.IncomeTax.table2_text",
+    "LeanLawCn.IncomeTax.text_3",
+    "LeanLawCn.IncomeTax.text_6",
 ]
 
 
@@ -344,16 +368,20 @@ def lean_list(items: list[str], indent: str = "   ") -> str:
 
 
 def doc_value(title: str, category: str, published: str, effective: str, status: str,
-              preamble: list[str], appendix: list[str], has_articles: bool) -> list[str]:
-    """`preamble`、`appendix` 和 `doc` 三个定义。"""
+              preamble: list[str], appendix: list[str], has_articles: bool, tables=()) -> list[str]:
+    """`preamble`、`appendix`、`tables` 和 `doc`。"""
+    tbl = lean_list(["[" + ", ".join("[" + ", ".join(lstr(c) for c in row) + "]" for row in t) + "]" for t in tables])
     return [
         "/-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/\n"
         f"def preamble : List String :=\n  {lean_list([lstr(t) for t in preamble])}\n",
         f"/-- 附件。 -/\ndef appendix : List String :=\n  {lean_list([lstr(t) for t in appendix])}\n",
+        f"/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/\n"
+        f"def tables : List (List (List String)) :=\n  {tbl}\n",
         "/-- 这份文件。 -/\ndef doc : Doc :=\n"
         f"  {{ title := {lstr(title)}, category := {lstr(category)},\n"
         f"    published := {lstr(published)}, effective := {lstr(effective)}, status := {lstr(status)},\n"
-        f"    preamble := preamble, articles := {'articles' if has_articles else '[]'}, appendix := appendix }}\n",
+        f"    preamble := preamble, articles := {'articles' if has_articles else '[]'}, appendix := appendix,\n"
+        f"    tables := tables }}\n",
     ]
 
 
@@ -382,7 +410,7 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None
         notes.append(f"内部引用一共 {len(internal)} 处，按能否找到目标分成 `refs`（{len(ok)} 处）和 `faults`（{len(bad)} 处）"
                      "两组，各有定理；生成器不丢掉任何一处。")
     if off.tables:
-        notes.append(f"原文有 {off.tables} 个表格，没有收入。")
+        notes.append(f"原文有 {len(off.tables)} 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。")
     lines = [HEADER, "import LeanLawCn.Kernel\n", f"namespace {ns}\n",
              f"/-! # {comment(e.title)}\n\n{e.group}。{comment(e.issuer)}，{e.published} 公布，"
              f"{e.effective + ' 施行' if e.effective else '数据库未标注施行日期'}；{e.status}。\n\n"
@@ -452,7 +480,7 @@ def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None, mod: str | None = None
                          f"theorem {name}_quoted : allQuoted articles {name} = true := by decide +kernel\n")
             thms.append(f"{name}_quoted")
     lines += doc_value(e.title, e.category, e.published, e.effective, e.status, off.preamble, off.appendix,
-                       bool(d.articles))
+                       bool(d.articles), off.tables)
     lines.append(f"end {ns}\n")
     write(ROOT / "LeanLawCn" / Path(*mod.split(".")).with_suffix(".lean"), "\n".join(lines))
     THEOREMS.extend(f"{ns}.{t}" for t in thms)

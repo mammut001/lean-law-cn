@@ -133,6 +133,10 @@ def parse_text(text: str, name: str) -> Book:
     for idx, line in enumerate(body):
         if not line or line.startswith("<!--"):
             continue
+        if line.startswith("\x01"):      # 引文（official.QUOTED）：接在当前这一条后面，作为新的一款
+            if cur is not None:
+                cur.paras.append(Para(line[1:]))
+            continue
         m = HEADING_RE.match(line)
         if m:
             level = len(m.group(1))

@@ -58,10 +58,15 @@ def appendix : List String :=
    "2.该国声明，只适用本公约于根据其本国的法律认定为属于商事的法律关系（契约性或非契约性的）所引起争议，即作商事保留。",
    "3.该国声明，只承认和执行该国加入本公约之后在外国作出的仲裁裁决。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于执行我国加入的《承认及执行外国仲裁裁决公约》的通知", category := "司法解释",
     published := "1987-04-10", effective := "1987-04-10", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46005230d0160055aa40f0219

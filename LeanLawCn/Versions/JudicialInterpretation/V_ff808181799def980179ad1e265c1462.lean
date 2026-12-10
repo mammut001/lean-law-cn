@@ -10,9 +10,10 @@ namespace LeanLawCn.Versions.JudicialInterpretation.V_ff808181799def980179ad1e26
 
 本文件 2020-12-29 公布。它引用的法律，现行版本是在这之后才施行的；这里拿本文件公布时施行的版本（数据库里标为“已修改”的旧版本）对照：引用的目标当时在不在，被引的那一条旧版本和现行版本全文是否相同，原文现在在哪一条。 -/
 
-/-- 引用《中华人民共和国民事诉讼法》1 处。本文件公布时施行的是2017-06-27 公布、2017-07-01 施行的版本（`LeanLawCn.History.Law.H_2c909fdd678bf17901678bf856910a05`）。 -/
+/-- 引用《中华人民共和国民事诉讼法》2 处。本文件公布时施行的是2017-06-27 公布、2017-07-01 施行的版本（`LeanLawCn.History.Law.H_2c909fdd678bf17901678bf856910a05`）。 -/
 def then_D_ff8081818a21dc13018b425303b7086d : List Ref :=
-  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第一百一十九条", target := .article 119 }]
+  [{ fromArticle := 1, fromPara := 1, fromItem := 0, piece := 1, text := "第一百一十九条", target := .article 119 },
+   { fromArticle := 2, fromPara := 2, fromItem := 0, piece := 1, text := "第四编", target := .book 4 }]
 
 /-- 在当时的版本里，这些目标都找得到。 -/
 theorem then_D_ff8081818a21dc13018b425303b7086d_found : unresolved LeanLawCn.History.Law.H_2c909fdd678bf17901678bf856910a05.skeleton then_D_ff8081818a21dc13018b425303b7086d = [] := by decide +kernel

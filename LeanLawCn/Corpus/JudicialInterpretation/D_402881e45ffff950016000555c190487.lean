@@ -30,10 +30,15 @@ def appendix : List String :=
    "经我们研究，根据最高人民法院〔81〕法研字第14号文的规定，我们认为，陈会群原被错判服刑与后来犯罪的行为并非同一行为，因此其刑期不宜折抵。但考虑到陈原因错判服刑而“脱逃”又犯罪的这一事实，在量刑时可相应酌情从轻或减轻。",
    "以上意见妥否，请批示。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院研究室关于因错判在服刑期“脱逃”后确有犯罪其错判服刑期限可否与后判刑期折抵问题的电话答复", category := "司法解释",
     published := "1983-08-31", effective := "1983-08-31", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffff950016000555c190487

@@ -51,10 +51,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "第十四届全国人民代表大会第一次会议关于国务院机构改革方案的决定（附：国务院机构改革方案）", category := "有关法律问题和重大问题的决定（部分）",
     published := "2023-03-10", effective := "2023-03-10", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808181865eebab0186d8e900502342

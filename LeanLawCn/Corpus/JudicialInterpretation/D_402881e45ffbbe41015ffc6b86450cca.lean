@@ -37,10 +37,15 @@ def appendix : List String :=
    "六、赔偿法第二十六条关于“侵犯公民人身自由的，每日的赔偿金按照国家上年度职工日平均工资计算”中规定的上年度，应为赔偿义务机关、复议机关或者人民法院赔偿委员会作出赔偿决定时的上年度；复议机关或者人民法院赔偿委员会决定维持原赔偿决定的，按作出原赔偿决定时的上年度执行。",
    "国家上年度职工日平均工资数额，应当以职工年平均工资除以全年法定工作日数的方法计算。年平均工资以国家统计局公布的数字为准。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院印发《关于人民法院执行〈中华人民共和国国家赔偿法〉几个问题的解释》的通知", category := "司法解释",
     published := "1996-05-06", effective := "1996-05-06", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc6b86450cca

@@ -12,7 +12,7 @@ namespace LeanLawCn.History.Law.H_2c909fdd678bf17901678bf8429b09bf
 
 数据库里标为“已修改”的旧版本，只用来对照：引用它的文件公布时，施行的是这个版本。
 
-原文有 1 个表格，没有收入。 -/
+原文有 1 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -223,12 +223,18 @@ def preamble : List String :=
 /-- 附件。 -/
 def appendix : List String :=
   ["附表一：",
-   "环境保护税税目税额表"]
+   "环境保护税税目税额表",
+   "〔表1〕"]
+
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["税　　目", "计税单位", "税　　额", "备　　注"], ["大气污染物", "每污染当量", "1. 2元至12元", ""], ["水污染物", "每污染当量", "1. 4元至14元", ""], ["固　体　废　物", "煤矸石", "每吨", "5元", ""], ["", "尾矿", "每吨", "15元", ""], ["", "危险废物", "每吨", "1000元", ""], ["", "冶炼渣、粉煤灰、炉渣、其他固体废物（含半固态、液态废物）", "每吨", "25元", ""]]]
 
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国环境保护税法", category := "法律",
     published := "2016-12-25", effective := "2018-01-01", status := "已修改",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.History.Law.H_2c909fdd678bf17901678bf8429b09bf

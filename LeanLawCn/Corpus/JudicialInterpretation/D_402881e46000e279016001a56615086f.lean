@@ -29,10 +29,15 @@ def appendix : List String :=
    "当前我省法院在审理劳动争议案件中，由于一些法院对于劳动争议案件中的诉讼当事人问题有不同的认识，把劳动争议仲裁委员会作为被告传唤出庭应诉。陕西省劳动争议仲裁委员会对此向我院提出意见，要求明确解决。此问题经我们研究认为：劳动争议当事人双方的法律地位是平等的，一方或者双方当事人对于仲裁机关的仲裁决定不服时，都有权依法向人民法院起诉。起诉后其争议的主体没有变，仍是原企业法人与被处理的职工。人民法院在审理此类案件时，仍应以原争议双方为诉讼当事人，不应把劳动争议仲裁委员会列为被告人或者以第三人让其参加诉讼。",
    "妥否？请指示。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于审理劳动争议案件诉讼当事人问题的批复", category := "司法解释",
     published := "1988-10-19", effective := "1988-10-19", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46000e279016001a56615086f

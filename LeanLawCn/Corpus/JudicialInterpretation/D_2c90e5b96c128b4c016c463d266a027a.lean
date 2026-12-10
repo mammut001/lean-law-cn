@@ -12,7 +12,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_2c90e5b96c128b4c016c463d266a
 
 全文不分条，放在 `preamble` 里。
 
-原文有 1 个表格，没有收入。 -/
+原文有 1 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/
 def preamble : List String :=
@@ -23,16 +23,22 @@ def preamble : List String :=
    "此复。",
    "最 高 人 民 检 察 院",
    "2018年12月28日",
-   "（此件发至县级人民检察院）"]
+   "（此件发至县级人民检察院）",
+   "〔表1〕"]
 
 /-- 附件。 -/
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["抄送：全国人大常委会法工委、高法院、公安部、司法部；\n各省、自治区、直辖市人民检察院，军事检察院，\n新疆生产建设兵团人民检察院；\n本院领导同志、检委会专职委员；\n驻院纪检监察组，机关各内设机构、各直属事业单位。"], ["最高人民检察院办公厅                    2018年12月29日印发"]]]
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民检察院关于认定累犯如何确定刑罚执行完毕以后“五年以内”起始日期的批复", category := "司法解释",
     published := "2018-01-28", effective := "2018-12-30", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_2c90e5b96c128b4c016c463d266a027a

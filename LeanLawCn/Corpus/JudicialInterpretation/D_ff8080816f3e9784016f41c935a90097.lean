@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_ff8080816f3e9784016f41c935a9
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8080816f3e9784016f41c935a90097` 的官方 docx，SHA-256 `297582c24a844e92d0be1562c0b3a05daec475ad451533032c24f2f56521e78a`。
 
-内部引用一共 4 处，按能否找到目标分成 `refs`（4 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 11 处，按能否找到目标分成 `refs`（11 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -29,13 +29,13 @@ def a2 : Article :=
 def a3 : Article :=
   { num := 3, path := "",
     paras := [
-    ⟨["拒不履行信息网络安全管理义务，具有下列情形之一的，应当认定为刑法", "第二百八十六条之一第一款第一项", "规定的“致使违法信息大量传播”："], [["（一）致使传播违法视频文件二百个以上的；"], ["（二）致使传播违法视频文件以外的其他违法信息二千个以上的；"], ["（三）致使传播违法信息，数量虽未达到第一项、第二项规定标准，但是按相应比例折算合计达到有关数量标准的；"], ["（四）致使向二千个以上用户账号传播违法信息的；"], ["（五）致使利用群组成员账号数累计三千以上的通讯群组或者关注人员账号数累计三万以上的社交网络传播违法信息的；"], ["（六）致使违法信息实际被点击数达到五万以上的；"], ["（七）其他致使违法信息大量传播的情形。"]]⟩] }
+    ⟨["拒不履行信息网络安全管理义务，具有下列情形之一的，应当认定为刑法", "第二百八十六条之一第一款第一项", "规定的“致使违法信息大量传播”："], [["（一）致使传播违法视频文件二百个以上的；"], ["（二）致使传播违法视频文件以外的其他违法信息二千个以上的；"], ["（三）致使传播违法信息，数量虽未达到", "第一项", "、", "第二项", "规定标准，但是按相应比例折算合计达到有关数量标准的；"], ["（四）致使向二千个以上用户账号传播违法信息的；"], ["（五）致使利用群组成员账号数累计三千以上的通讯群组或者关注人员账号数累计三万以上的社交网络传播违法信息的；"], ["（六）致使违法信息实际被点击数达到五万以上的；"], ["（七）其他致使违法信息大量传播的情形。"]]⟩] }
 
 /-- 第4条 -/
 def a4 : Article :=
   { num := 4, path := "",
     paras := [
-    ⟨["拒不履行信息网络安全管理义务，致使用户信息泄露，具有下列情形之一的，应当认定为刑法", "第二百八十六条之一第一款第二项", "规定的“造成严重后果”："], [["（一）致使泄露行踪轨迹信息、通信内容、征信信息、财产信息五百条以上的；"], ["（二）致使泄露住宿信息、通信记录、健康生理信息、交易信息等其他可能影响人身、财产安全的用户信息五千条以上的；"], ["（三）致使泄露第一项、第二项规定以外的用户信息五万条以上的；"], ["（四）数量虽未达到第一项至第三项规定标准，但是按相应比例折算合计达到有关数量标准的；"], ["（五）造成他人死亡、重伤、精神失常或者被绑架等严重后果的；"], ["（六）造成重大经济损失的；"], ["（七）严重扰乱社会秩序的；"], ["（八）造成其他严重后果的。"]]⟩] }
+    ⟨["拒不履行信息网络安全管理义务，致使用户信息泄露，具有下列情形之一的，应当认定为刑法", "第二百八十六条之一第一款第二项", "规定的“造成严重后果”："], [["（一）致使泄露行踪轨迹信息、通信内容、征信信息、财产信息五百条以上的；"], ["（二）致使泄露住宿信息、通信记录、健康生理信息、交易信息等其他可能影响人身、财产安全的用户信息五千条以上的；"], ["（三）致使泄露", "第一项", "、", "第二项", "规定以外的用户信息五万条以上的；"], ["（四）数量虽未达到", "第一项至第三项", "规定标准，但是按相应比例折算合计达到有关数量标准的；"], ["（五）造成他人死亡、重伤、精神失常或者被绑架等严重后果的；"], ["（六）造成重大经济损失的；"], ["（七）严重扰乱社会秩序的；"], ["（八）造成其他严重后果的。"]]⟩] }
 
 /-- 第5条 -/
 def a5 : Article :=
@@ -149,9 +149,16 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第19条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 19).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（4 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（11 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
-  [{ fromArticle := 12, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 12 1 },
+  [{ fromArticle := 3, fromPara := 1, fromItem := 3, piece := 1, text := "第一项", target := .item 3 1 1 },
+   { fromArticle := 3, fromPara := 1, fromItem := 3, piece := 3, text := "第二项", target := .item 3 1 2 },
+   { fromArticle := 4, fromPara := 1, fromItem := 3, piece := 1, text := "第一项", target := .item 4 1 1 },
+   { fromArticle := 4, fromPara := 1, fromItem := 3, piece := 3, text := "第二项", target := .item 4 1 2 },
+   { fromArticle := 4, fromPara := 1, fromItem := 4, piece := 1, text := "第一项至第三项", target := .item 4 1 1 },
+   { fromArticle := 4, fromPara := 1, fromItem := 4, piece := 1, text := "第一项至第三项", target := .item 4 1 2 },
+   { fromArticle := 4, fromPara := 1, fromItem := 4, piece := 1, text := "第一项至第三项", target := .item 4 1 3 },
+   { fromArticle := 12, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 12 1 },
    { fromArticle := 12, fromPara := 2, fromItem := 0, piece := 3, text := "前款第二项至第四项", target := .item 12 1 2 },
    { fromArticle := 12, fromPara := 2, fromItem := 0, piece := 3, text := "前款第二项至第四项", target := .item 12 1 3 },
    { fromArticle := 12, fromPara := 2, fromItem := 0, piece := 3, text := "前款第二项至第四项", target := .item 12 1 4 }]
@@ -178,10 +185,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理非法利用信息网络、帮助信息网络犯罪活动等刑事案件适用法律若干问题的解释", category := "司法解释",
     published := "2019-10-21", effective := "2019-11-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff8080816f3e9784016f41c935a90097

@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf63dce034d
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `2c909fdd678bf17901678bf63dce034d` 的官方 docx，SHA-256 `f70c38af2aedcdb6c73e9bf96f9f76cd758adabe5ddc8e15224cde69734c376d`。
 
-内部引用一共 20 处，按能否找到目标分成 `refs`（20 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 19 处，按能否找到目标分成 `refs`（19 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -519,7 +519,7 @@ def a77 : Article :=
 def a78 : Article :=
   { num := 78, path := "第三章 有限合伙企业",
     paras := [
-    ⟨["有限合伙人有", "本法第四十八条第一款第一项、第三项", "至", "第五项", "所列情形之一的，当然退伙。"], []⟩] }
+    ⟨["有限合伙人有", "本法第四十八条第一款第一项、第三项", "至第五项所列情形之一的，当然退伙。"], []⟩] }
 
 /-- 第79条 -/
 def a79 : Article :=
@@ -749,7 +749,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第109条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 109).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（20 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（19 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 10, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 10 1 },
    { fromArticle := 27, fromPara := 1, fromItem := 0, piece := 1, text := "本法第二十六条第二款", target := .para 26 2 },
@@ -769,7 +769,6 @@ def refs : List Ref :=
    { fromArticle := 63, fromPara := 1, fromItem := 0, piece := 1, text := "本法第十八条", target := .article 18 },
    { fromArticle := 78, fromPara := 1, fromItem := 0, piece := 1, text := "本法第四十八条第一款第一项、第三项", target := .item 48 1 1 },
    { fromArticle := 78, fromPara := 1, fromItem := 0, piece := 1, text := "本法第四十八条第一款第一项、第三项", target := .item 48 1 3 },
-   { fromArticle := 78, fromPara := 1, fromItem := 0, piece := 3, text := "第五项", target := .item 48 1 5 },
    { fromArticle := 89, fromPara := 1, fromItem := 0, piece := 1, text := "本法第三十三条第一款", target := .para 33 1 }]
 
 /-- 每一处引用都找得到目标。 -/
@@ -786,10 +785,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国合伙企业法", category := "法律",
     published := "2006-08-27", effective := "2007-06-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf63dce034d

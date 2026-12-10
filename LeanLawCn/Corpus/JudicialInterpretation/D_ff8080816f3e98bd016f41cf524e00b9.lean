@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_ff8080816f3e98bd016f41cf524e
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8080816f3e98bd016f41cf524e00b9` 的官方 docx，SHA-256 `596aaaf85f0faee9953f3ace8297b8293003e4e21204c013306ba5a045ec9fa1`。
 
-内部引用一共 25 处，按能否找到目标分成 `refs`（25 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 27 处，按能否找到目标分成 `refs`（27 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -41,7 +41,7 @@ def a4 : Article :=
 def a5 : Article :=
   { num := 5, path := "",
     paras := [
-    ⟨["下列账户应当认定为刑法", "第一百八十二条", "中规定的“自己实际控制的账户”："], [["（一）行为人以自己名义开户并使用的实名账户；"], ["（二）行为人向账户转入或者从账户转出资金，并承担实际损益的他人账户；"], ["（三）行为人通过第一项、第二项以外的方式管理、支配或者使用的他人账户；"], ["（四）行为人通过投资关系、协议等方式对账户内资产行使交易决策权的他人账户；"], ["（五）其他有证据证明行为人具有交易决策权的账户。"]]⟩,
+    ⟨["下列账户应当认定为刑法", "第一百八十二条", "中规定的“自己实际控制的账户”："], [["（一）行为人以自己名义开户并使用的实名账户；"], ["（二）行为人向账户转入或者从账户转出资金，并承担实际损益的他人账户；"], ["（三）行为人通过", "第一项", "、", "第二项", "以外的方式管理、支配或者使用的他人账户；"], ["（四）行为人通过投资关系、协议等方式对账户内资产行使交易决策权的他人账户；"], ["（五）其他有证据证明行为人具有交易决策权的账户。"]]⟩,
     ⟨["有证据证明行为人对", "前款第一项至第三项", "账户内资产没有交易决策权的除外。"], []⟩] }
 
 /-- 第6条 -/
@@ -101,7 +101,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第11条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 11).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（25 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（27 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 2, fromPara := 1, fromItem := 3, piece := 1, text := "本解释第一条第一项至第四项", target := .itemOfArticle 1 1 },
    { fromArticle := 2, fromPara := 1, fromItem := 3, piece := 1, text := "本解释第一条第一项至第四项", target := .itemOfArticle 1 2 },
@@ -119,6 +119,8 @@ def refs : List Ref :=
    { fromArticle := 4, fromPara := 1, fromItem := 5, piece := 3, text := "本解释第一条第一项、第二项", target := .itemOfArticle 1 1 },
    { fromArticle := 4, fromPara := 1, fromItem := 5, piece := 3, text := "本解释第一条第一项、第二项", target := .itemOfArticle 1 2 },
    { fromArticle := 4, fromPara := 2, fromItem := 0, piece := 1, text := "本解释第三条", target := .article 3 },
+   { fromArticle := 5, fromPara := 1, fromItem := 3, piece := 1, text := "第一项", target := .item 5 1 1 },
+   { fromArticle := 5, fromPara := 1, fromItem := 3, piece := 3, text := "第二项", target := .item 5 1 2 },
    { fromArticle := 5, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项至第三项", target := .item 5 1 1 },
    { fromArticle := 5, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项至第三项", target := .item 5 1 2 },
    { fromArticle := 5, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项至第三项", target := .item 5 1 3 },
@@ -145,10 +147,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院 最高人民检察院关于办理操纵证券、期货市场刑事案件适用法律若干问题的解释", category := "司法解释",
     published := "2019-06-27", effective := "2019-07-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff8080816f3e98bd016f41cf524e00b9

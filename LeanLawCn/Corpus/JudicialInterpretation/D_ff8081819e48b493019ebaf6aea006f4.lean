@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_ff8081819e48b493019ebaf6aea0
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8081819e48b493019ebaf6aea006f4` 的官方 docx，SHA-256 `b50ea7b8240b2a59e233d4e1f475c861c3cfc2e9d4ea638b7feaab4422566937`。
 
-内部引用一共 6 处，按能否找到目标分成 `refs`（6 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 11 处，按能否找到目标分成 `refs`（11 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -87,7 +87,7 @@ def a11 : Article :=
 def a12 : Article :=
   { num := 12, path := "",
     paras := [
-    ⟨["实施", "本规定第十一条", "规定的行为，具有下列情形之一的，应当认定为刑法", "第三百四十二条", "规定的“数量较大，造成耕地、林地等农用地大量毁坏”，对于黑土地另有规定的，从其规定："], [["（一）非法占用并毁坏永久基本农田五亩以上的；"], ["（二）非法占用并毁坏永久基本农田以外的其他耕地十亩以上的；"], ["（三）非法占用并毁坏耕地，数量虽未分别达到第一项、第二项规定标准，但按相应标准的比例折算合计达到标准的；"], ["（四）二年内曾因非法占用农用地受过二次以上行政处罚，又非法占用耕地，数量达到第一项至第三项规定标准一半以上的。"]]⟩] }
+    ⟨["实施", "本规定第十一条", "规定的行为，具有下列情形之一的，应当认定为刑法", "第三百四十二条", "规定的“数量较大，造成耕地、林地等农用地大量毁坏”，对于黑土地另有规定的，从其规定："], [["（一）非法占用并毁坏永久基本农田五亩以上的；"], ["（二）非法占用并毁坏永久基本农田以外的其他耕地十亩以上的；"], ["（三）非法占用并毁坏耕地，数量虽未分别达到", "第一项", "、", "第二项", "规定标准，但按相应标准的比例折算合计达到标准的；"], ["（四）二年内曾因非法占用农用地受过二次以上行政处罚，又非法占用耕地，数量达到", "第一项至第三项", "规定标准一半以上的。"]]⟩] }
 
 /-- 第13条 -/
 def a13 : Article :=
@@ -167,10 +167,15 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第21条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 21).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（6 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（11 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 1, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 1 1 },
    { fromArticle := 12, fromPara := 1, fromItem := 0, piece := 1, text := "本规定第十一条", target := .article 11 },
+   { fromArticle := 12, fromPara := 1, fromItem := 3, piece := 1, text := "第一项", target := .item 12 1 1 },
+   { fromArticle := 12, fromPara := 1, fromItem := 3, piece := 3, text := "第二项", target := .item 12 1 2 },
+   { fromArticle := 12, fromPara := 1, fromItem := 4, piece := 1, text := "第一项至第三项", target := .item 12 1 1 },
+   { fromArticle := 12, fromPara := 1, fromItem := 4, piece := 1, text := "第一项至第三项", target := .item 12 1 2 },
+   { fromArticle := 12, fromPara := 1, fromItem := 4, piece := 1, text := "第一项至第三项", target := .item 12 1 3 },
    { fromArticle := 15, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第三项", target := .item 15 1 2 },
    { fromArticle := 15, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第三项", target := .item 15 1 3 },
    { fromArticle := 17, fromPara := 3, fromItem := 0, piece := 1, text := "前两款", target := .para 17 1 },
@@ -191,10 +196,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院、最高人民检察院关于办理非法占用耕地案件适用法律若干问题的规定", category := "司法解释",
     published := "2026-05-10", effective := "2026-05-18", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff8081819e48b493019ebaf6aea006f4

@@ -34,10 +34,15 @@ def appendix : List String :=
    "七、《最高人民法院关于授权贵州省高级人民法院核准部分毒品犯罪死刑案件的通知》（发布日期：1997年6月23日）",
    "八、《最高人民法院关于授权高级人民法院和解放军军事法院核准部分死刑案件的通知》（发布日期：1997年9月26日）"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于统一行使死刑案件核准权有关问题的决定", category := "司法解释",
     published := "2006-12-28", effective := "2007-01-01", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46000e279016001a226ef0819

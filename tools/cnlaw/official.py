@@ -66,21 +66,36 @@ def _para_text(p) -> str:
     return "".join(buf)
 
 
-def docx_paragraphs(path: Path) -> tuple[list[str], int]:
-    """正文段落（按出现顺序，段内换行保留为 \\n）和表格个数。表格里的文字不计入段落。"""
+QUOTED = "\x01"   # 交给 parse_text 的行首标记：这一行是引文，只当作上一款的后续段落，不当作条或标题
+TABLE_MARK = re.compile(r"^〔表(\d+)〕$")
+
+
+def table_rows(tbl) -> list[list[str]]:
+    """表格的各行各列；单元格里几段文字用换行连起来。合并的单元格只在第一格有字。"""
+    rows = []
+    for tr in tbl.iter(W + "tr"):
+        rows.append(["\n".join(_para_text(p).strip() for p in tc.iter(W + "p")).strip()
+                     for tc in tr.findall(W + "tc")])
+    return rows
+
+
+def docx_paragraphs(path: Path) -> tuple[list[str], list[list[list[str]]]]:
+    """正文段落（按出现顺序，段内换行保留为 \\n）和表格。表格在段落里占一行"〔表N〕"（N 从 1 起）。"""
     root = ET.fromstring(_docx_bytes(path))
     body = root.find(W + "body")
-    out, tables = [], 0
+    out, tables = [], []
 
     def walk(node):
-        nonlocal tables
         for ch in node:
             if ch.tag == W + "p":
                 out.append(_para_text(ch))
             elif ch.tag == W + "tbl":
-                tables += 1
+                tables.append(table_rows(ch))
+                out.append(f"〔表{len(tables)}〕")
             elif ch.tag == W + "sdt":
-                walk(ch.find(W + "sdtContent") or [])
+                c = ch.find(W + "sdtContent")
+                if c is not None:
+                    walk(c)
     walk(body)
     return out, tables
 
@@ -125,7 +140,7 @@ class Official:
     books: list[Book]                  # 不分编（或 split_books=False）时只有一份
     preamble: list[str] = field(default_factory=list)   # 正文里第一条之前的文字（序言、公告、不分条的决定全文）
     appendix: list[str] = field(default_factory=list)   # 附件
-    tables: int = 0
+    tables: list[list[list[str]]] = field(default_factory=list)   # 表格（行、列）；正文里占一行"〔表N〕"
     layout_fixes: list[tuple[str, str]] = field(default_factory=list)   # (条号, 改了什么)
 
 
@@ -177,11 +192,21 @@ def read_docx(path: Path, title: str | None = None, split_books: bool = True) ->
         i = j if j < len(lines) else i + 1
 
     body = lines[i:]
-    fixes, last = [], 0
+    fixes, last, quoting = [], 0, False
     for k, line in enumerate(body):
         m = ARTICLE_RE.match(line)
+        if m and quoting and not m.group(2) and cn2int(m.group(1)) != last + 1:
+            body[k] = QUOTED + line        # "内容如下："后面引的条文（宪法修正案增加的第一百二十三条），不是本文件的条
+            continue
         if m:
             last = cn2int(m.group(1)) if not m.group(2) else last
+            # 只有"如下："后面紧接着的条号不连续时，才是引文（宪法修正案）；连续的就是本文件下一条
+            nxt = next((ARTICLE_RE.match(x) for x in body[k + 1:] if ARTICLE_RE.match(x)), None)
+            quoting = bool(re.search(r"如下[：:]$", line)) and nxt is not None and not nxt.group(2) \
+                and cn2int(nxt.group(1)) != last + 1
+            continue
+        if quoting and _heading(line):
+            body[k] = QUOTED + line        # 引文里的"第七节　监察委员会"
             continue
         m = ART_NOSEP.match(line)
         if m and cn2int(m.group(1)) == last + 1 and not line[m.end():].startswith(NOT_ARTICLE_START):
@@ -199,6 +224,18 @@ def read_docx(path: Path, title: str | None = None, split_books: bool = True) ->
         if APPENDIX_RE.match(line):
             body, appendix = body[:k], body[k:]
             break
+    # 条文之后的表格（"个人所得税税率表一"、文末的主送抄送）：连同表前的标题行一起算附件
+    arts = [k for k, line in enumerate(body) if ARTICLE_RE.match(line)]
+    if arts:
+        for k in range(arts[-1] + 1, len(body)):
+            if TABLE_MARK.match(body[k]):
+                prev = body[k - 1]
+                j = k - 1 if (k - 1 > arts[-1] and len(prev) <= 40 and not re.search(r"[。；：，]$", prev)) else k
+                body, appendix = body[:j], body[j:] + appendix
+                break
+    # 条文中间不该有表格；万一有，只留在附件、序言里，条文里去掉标记
+    first_art = next((k for k, line in enumerate(body) if ARTICLE_RE.match(line)), len(body))
+    body = body[:first_art] + [line for line in body[first_art:] if not TABLE_MARK.match(line)]
 
     split = split_books and any((h := _heading(l)) and h[0] == "编" for l in body)
     level = {"编": 2, "分编": 3, "章": 4, "节": 5} if not split else {"分编": 2, "章": 3, "节": 4}

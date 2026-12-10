@@ -17,6 +17,8 @@ import { CorpusGrid } from "@/components/corpus-grid"
 import { RepealTimeline } from "@/components/repeal-timeline"
 import { SeveranceCalculator } from "@/components/severance"
 import { SuccessionPlayground } from "@/components/succession"
+import { IncomeTaxCalculator } from "@/components/income-tax"
+import { DocTable } from "@/components/doc-table"
 
 const graph = graphData as Graph
 const arts = lean.articles as unknown as Record<string, Article>
@@ -315,6 +317,39 @@ export default function Home() {
                 className="mt-3"
                 code={pickDecls(lean.Succession, ["Relation", "order", "Heir", "Heir.eligible", "hasOrder", "activeOrder", "inherits"])}
               />
+            </details>
+          </div>
+
+          <div className="space-y-8">
+            <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+              <div className="space-y-3">
+                <h3 className="font-serif text-xl font-bold text-ink">个人所得税</h3>
+                <ArticleText
+                  label={`个人所得税法${arts["个人所得税法3"].label}`}
+                  paras={arts["个人所得税法3"].paras}
+                  className="text-[1rem]"
+                />
+                <DocTable rows={lean.iitTables[0]} caption="个人所得税税率表一（综合所得适用），法律所附" />
+                <p className="text-sm text-ink-3">
+                  全年一次性奖金单独计税不在法律里，依据是财政部、税务总局公告 2023 年第 30 号（执行至 2027 年底）：
+                  奖金除以 12，按“按月换算后的综合所得税率表”定税率和速算扣除数。Lean 检查了那张表就是上面这张按月换算。
+                </p>
+              </div>
+              <ProvedList
+                items={[
+                  ["table1_text", "模型的两张税率表，逐格就是法律所附表格的原文。"],
+                  ["quick_deduction", "速算扣除数的算法和逐档分段计算，对任何收入结果都相同。"],
+                  ["after1_mono", "综合所得收入多，税后不会少。"],
+                  ["monthly_from_table1", "年终奖用的月度税率表，就是税率表一按月换算。"],
+                  ["jump_36000", "年终奖 36000 元多发 1 元，税多 2310.10 元。"],
+                  ["dead_36000", "奖金在 36000 到 38566.66 元之间，到手不比 36000 元时多；另外五个区间同理。"],
+                ]}
+              />
+            </div>
+            <IncomeTaxCalculator />
+            <details>
+              <summary className="cursor-pointer text-sm text-ink-2 underline underline-offset-4">看 Lean 里的定义</summary>
+              <LeanCode className="mt-3" code={pickDecls(lean.IncomeTax, ["table1", "progressive", "quick1", "bonusTax"])} />
             </details>
           </div>
         </div>

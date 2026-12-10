@@ -25,10 +25,15 @@ def preamble : List String :=
 def appendix : List String :=
   ["附件：台湾省出席第十四届全国人民代表大会代表协商选举会议代表分配方案"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "台湾省出席第十四届全国人民代表大会代表协商选举方案", category := "有关法律问题和重大问题的决定（部分）",
     published := "2022-04-20", effective := "2022-04-20", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808181804a1c5001804a2a4f2d009c

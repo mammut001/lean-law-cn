@@ -158,10 +158,15 @@ def appendix : List String :=
    "500001元至1000000元的部分  按0.5%－1%交纳",
    "1000001元以上的部分         按0.25%－0.5%交纳"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "仲裁委员会仲裁收费办法", category := "行政法规",
     published := "1995-07-28", effective := "", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f4145fce81fa4

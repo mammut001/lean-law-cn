@@ -32,10 +32,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国全国人民代表大会常务委员会关于批准中华人民共和国政府关于领海声明的决议（附：中华人民共和国政府关于领海的声明）", category := "有关法律问题和重大问题的决定（部分）",
     published := "", effective := "1958-09-04", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808081777d0c9401778489bfee0999

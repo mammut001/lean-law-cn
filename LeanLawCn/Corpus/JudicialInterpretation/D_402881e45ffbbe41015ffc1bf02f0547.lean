@@ -34,10 +34,15 @@ def appendix : List String :=
    "我院行政庭倾向于第二种意见。经院审判委员会讨论认为，鉴于本案在社会上有一定影响，对所涉及的问题有关方面分歧意见较大。为慎重起见，特请示最高人民法院予以明确。",
    "当否，请批复。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于当事人对行政机关作出的全民所有制工业企业分立的决定不服提起诉讼人民法院应作为何种行政案件受理问题的复函", category := "司法解释",
     published := "1994-06-27", effective := "1994-06-27", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc1bf02f0547

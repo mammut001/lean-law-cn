@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.AdministrativeRegulation.D_ff8081818d736e08018dcf8511
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8081818d736e08018dcf85118904b2` 的官方 docx，SHA-256 `56980a62e5000b59212fe12389bd5ba723e65e9af3441c8eae1fb05bbf711735`。
 
-内部引用一共 5 处，按能否找到目标分成 `refs`（5 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 7 处，按能否找到目标分成 `refs`（7 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -176,7 +176,7 @@ def a24 : Article :=
 def a25 : Article :=
   { num := 25, path := "第三章 档案的管理",
     paras := [
-    ⟨["县级以上档案主管部门可以依托国家档案馆，对下列属于国家所有的档案中具有永久保存价值的档案分类别汇集有关目录数据："], [["（一）机关、群团组织、国有企业事业单位形成的档案；"], ["（二）第一项所列单位之外的其他单位，经法律法规授权或者受国家机关依法委托管理公共事务形成的档案；"], ["（三）第一项所列单位之外的其他单位或者个人，由国家资金支持，从事或者参与建设工程、科学研究、技术创新等活动形成的且按照协议约定属于国家所有的档案；"], ["（四）国家档案馆保管的前三项以外的其他档案。"]]⟩,
+    ⟨["县级以上档案主管部门可以依托国家档案馆，对下列属于国家所有的档案中具有永久保存价值的档案分类别汇集有关目录数据："], [["（一）机关、群团组织、国有企业事业单位形成的档案；"], ["（二）", "第一项", "所列单位之外的其他单位，经法律法规授权或者受国家机关依法委托管理公共事务形成的档案；"], ["（三）", "第一项", "所列单位之外的其他单位或者个人，由国家资金支持，从事或者参与建设工程、科学研究、技术创新等活动形成的且按照协议约定属于国家所有的档案；"], ["（四）国家档案馆保管的前三项以外的其他档案。"]]⟩,
     ⟨["涉及国防、外交、国家安全、公共安全等的档案的目录数据，其汇集范围由有关档案主管部门会同档案形成单位研究确定。"], []⟩] }
 
 /-- 第26条 -/
@@ -387,11 +387,13 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第52条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 52).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（5 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（7 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 16, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 16 1 },
    { fromArticle := 21, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 21 1 },
    { fromArticle := 22, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 22 1 },
+   { fromArticle := 25, fromPara := 1, fromItem := 2, piece := 1, text := "第一项", target := .item 25 1 1 },
+   { fromArticle := 25, fromPara := 1, fromItem := 3, piece := 1, text := "第一项", target := .item 25 1 1 },
    { fromArticle := 27, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 27 1 },
    { fromArticle := 40, fromPara := 3, fromItem := 0, piece := 1, text := "本条例第二十条第二款", target := .para 20 2 }]
 
@@ -409,10 +411,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国档案法实施条例", category := "行政法规",
     published := "2024-01-12", effective := "2024-03-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8081818d736e08018dcf85118904b2

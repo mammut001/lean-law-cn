@@ -71,10 +71,15 @@ def appendix : List String :=
    "9．任何提及“外国”等相类似名称或词句的条款，应解释为中华人民共和国以外的任何国家或地区，或者根据该项法律或条款的内容解释为“香港特别行政区以外的任何地方”；任何提及“外籍人士”等相类似名称或词句的条款，应解释为中华人民共和国公民以外的任何人士。",
    "10．任何提及“本条例的条文不影响亦不得视为影响女王陛下、其储君或其继位人的权利”的规定，应解释为“本条例的条文不影响亦不得视为影响中央或香港特别行政区政府根据《基本法》和其他法律的规定所享有的权利”。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "全国人民代表大会常务委员会关于根据《中华人民共和国香港特别行政区基本法》第一百六十条处理香港原有法律的决定", category := "有关法律问题和重大问题的决定（部分）",
     published := "", effective := "1997-02-23", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808081774c7a3d0177715b10dc1da4

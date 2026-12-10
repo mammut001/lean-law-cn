@@ -35,10 +35,15 @@ def appendix : List String :=
    "（二）尚未生效的中外领事条约对方缔约国为：",
    "哈萨克斯坦、巴基斯坦、摩尔多瓦、玻利维亚、乌克兰、也门、土库曼斯坦、白俄罗斯。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于执行领事条约中对派遣国船舶实行强制措施时保护条款的通知", category := "司法解释",
     published := "1994-01-14", effective := "1994-01-14", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46005230d01600558cf9301cc

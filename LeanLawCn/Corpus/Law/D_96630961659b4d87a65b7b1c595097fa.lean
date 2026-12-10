@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_96630961659b4d87a65b7b1c595097fa
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `96630961659b4d87a65b7b1c595097fa` 的官方 docx，SHA-256 `b12745139ef577ff3f61fdeca22e08c3f7ce9979f964599eaf4a618089158224`。
 
-内部引用一共 181 处，按能否找到目标分成 `refs`（181 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 180 处，按能否找到目标分成 `refs`（180 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -7255,7 +7255,7 @@ def a1081 : Article :=
   { num := 1081, path := "第五编 法律责任和附则 / 第一章 法律责任通则 / 第三节 责任追究",
     paras := [
     ⟨["依据", "本法第一千零七十三条", "、", "第一千零七十五条", "规定向人民法院提起诉讼的机关和组织，应当提供以下证明："], [["（一）行为人实施了污染环境、破坏生态等行为；"], ["（二）行为违反法律规定；"], ["（三）生态环境损害情况；"], ["（四）生态环境损失费用、生态环境修复费用及其他费用；"], ["（五）其他应当证明的事项。"]]⟩,
-    ⟨["依据", "本法第一千零七十四条", "规定提起诉讼的，应当提供", "前款第一项、第三项", "至", "第五项", "规定的证明。"], []⟩] }
+    ⟨["依据", "本法第一千零七十四条", "规定提起诉讼的，应当提供", "前款第一项、第三项", "至第五项规定的证明。"], []⟩] }
 
 /-- 第1082条 -/
 def a1082 : Article :=
@@ -8494,7 +8494,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第1242条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 1242).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（181 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（180 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 21, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 21 1 },
    { fromArticle := 49, fromPara := 3, fromItem := 0, piece := 1, text := "前款", target := .para 49 2 },
@@ -8544,7 +8544,6 @@ def refs : List Ref :=
    { fromArticle := 1081, fromPara := 2, fromItem := 0, piece := 1, text := "本法第一千零七十四条", target := .article 1074 },
    { fromArticle := 1081, fromPara := 2, fromItem := 0, piece := 3, text := "前款第一项、第三项", target := .item 1081 1 1 },
    { fromArticle := 1081, fromPara := 2, fromItem := 0, piece := 3, text := "前款第一项、第三项", target := .item 1081 1 3 },
-   { fromArticle := 1081, fromPara := 2, fromItem := 0, piece := 5, text := "第五项", target := .item 1081 1 5 },
    { fromArticle := 1082, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 1082 1 },
    { fromArticle := 1085, fromPara := 1, fromItem := 0, piece := 1, text := "本法第一编第四章", target := .chapter 1 4 },
    { fromArticle := 1091, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 1091 1 },
@@ -8692,10 +8691,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国生态环境法典", category := "法律",
     published := "2026-03-12", effective := "2026-08-15", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_96630961659b4d87a65b7b1c595097fa

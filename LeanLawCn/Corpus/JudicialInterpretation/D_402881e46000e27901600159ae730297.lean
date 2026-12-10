@@ -120,10 +120,15 @@ def appendix : List String :=
    "中国国际经济贸易仲裁委员会、中国海事仲裁委员会。",
    "北京仲裁委员会、天津仲裁委员会、石家庄仲裁委员会、抚顺仲裁委员会、长春仲裁委员会、常州仲裁委员会、南通仲裁委员会、连云港仲裁委员会、苏州仲裁委员会、杭州仲裁委员会、深圳仲裁委员会、佛山仲裁委员会、长沙仲裁委员会、呼和浩特仲裁委员会、上海仲裁委员会、广州仲裁委员会、江门仲裁委员会、厦门仲裁委员会、青岛仲裁委员会、济南仲裁委员会、东营仲裁委员会、烟台仲裁委员会、汕头仲裁委员会、岳阳仲裁委员会、南宁仲裁委员会、桂林仲裁委员会、昆明仲裁委员会、柳州仲裁委员会。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于内地与香港特别行政区相互执行仲裁裁决的安排", category := "司法解释",
     published := "2000-01-24", effective := "2000-02-01", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46000e27901600159ae730297

@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_1349e6aadd4947fe83ff811739825d3c
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `1349e6aadd4947fe83ff811739825d3c` 的官方 docx，SHA-256 `f217c7e2fb501dec94d67271dd3f976e1bf8d877b53f48b23a044608510072c6`。
 
-内部引用一共 148 处，按能否找到目标分成 `refs`（148 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 152 处，按能否找到目标分成 `refs`（152 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -1462,7 +1462,7 @@ def a219 : Article :=
     ⟨["501总吨至2000总吨的部分，每总吨增加500计算单位；"], []⟩,
     ⟨["2001总吨至30000总吨的部分，每总吨增加400计算单位；"], []⟩,
     ⟨["30001总吨至70000总吨的部分，每总吨增加300计算单位；"], []⟩,
-    ⟨["超过70000总吨的部分，每总吨增加200计算单位。"], [["（三）依照第一项规定的限额，不足以支付全部人身伤亡的赔偿请求的，其差额应当与非人身伤亡的赔偿请求并列，从第二项数额中按照比例受偿。"], ["（四）在不影响第三项关于人身伤亡赔偿请求的情况下，就港口工程、港池、航道和助航设施的损害提出的赔偿请求，应当较第二项中的其他赔偿请求优先受偿。"], ["（五）不以船舶进行救助作业或者在被救船舶上进行救助作业的海难救助方，其赔偿责任限额按照1500总吨的船舶计算。"]]⟩,
+    ⟨["超过70000总吨的部分，每总吨增加200计算单位。"], [["（三）依照", "第一项", "规定的限额，不足以支付全部人身伤亡的赔偿请求的，其差额应当与非人身伤亡的赔偿请求并列，从", "第二项", "数额中按照比例受偿。"], ["（四）在不影响", "第三项", "关于人身伤亡赔偿请求的情况下，就港口工程、港池、航道和助航设施的损害提出的赔偿请求，应当较", "第二项", "中的其他赔偿请求优先受偿。"], ["（五）不以船舶进行救助作业或者在被救船舶上进行救助作业的海难救助方，其赔偿责任限额按照1500总吨的船舶计算。"]]⟩,
     ⟨["不满300总吨的船舶，以及从事沿海作业的船舶，其赔偿责任限额由国务院交通运输主管部门制定，报国务院批准后施行。"], []⟩,
     ⟨["与船舶发生碰撞的非用于军事的或者政府公务的其他船艇，适用同一赔偿责任限额。"], []⟩] }
 
@@ -2134,7 +2134,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第310条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 310).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（148 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（152 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 22, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第五项", target := .item 22 1 2 },
    { fromArticle := 22, fromPara := 2, fromItem := 0, piece := 1, text := "前款第二项、第五项", target := .item 22 1 5 },
@@ -2249,6 +2249,10 @@ def refs : List Ref :=
    { fromArticle := 216, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 216 1 },
    { fromArticle := 217, fromPara := 1, fromItem := 2, piece := 1, text := "本法第十二章第二节", target := .chapterSection 1 12 2 },
    { fromArticle := 219, fromPara := 1, fromItem := 0, piece := 1, text := "本法第二百二十条", target := .article 220 },
+   { fromArticle := 219, fromPara := 9, fromItem := 1, piece := 1, text := "第一项", target := .item 219 9 1 },
+   { fromArticle := 219, fromPara := 9, fromItem := 1, piece := 3, text := "第二项", target := .item 219 9 2 },
+   { fromArticle := 219, fromPara := 9, fromItem := 2, piece := 1, text := "第三项", target := .item 219 9 3 },
+   { fromArticle := 219, fromPara := 9, fromItem := 2, piece := 3, text := "第二项", target := .item 219 9 2 },
    { fromArticle := 221, fromPara := 1, fromItem := 0, piece := 0, text := "本法第二百一十九条", target := .article 219 },
    { fromArticle := 221, fromPara := 1, fromItem := 0, piece := 2, text := "第二百二十条", target := .article 220 },
    { fromArticle := 222, fromPara := 1, fromItem := 0, piece := 1, text := "本法第二百一十九条", target := .article 219 },
@@ -2299,10 +2303,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国海商法", category := "法律",
     published := "2025-10-28", effective := "2026-05-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_1349e6aadd4947fe83ff811739825d3c

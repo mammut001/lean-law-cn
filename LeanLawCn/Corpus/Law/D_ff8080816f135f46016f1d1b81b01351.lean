@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_ff8080816f135f46016f1d1b81b01351
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8080816f135f46016f1d1b81b01351` 的官方 docx，SHA-256 `6810ffec97e23afcf5e5e0605f6f15c38299e0acb70c55d77c3c5a1882d954a7`。
 
-内部引用一共 66 处，按能否找到目标分成 `refs`（66 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 68 处，按能否找到目标分成 `refs`（68 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -1479,7 +1479,7 @@ def a220 : Article :=
 def a221 : Article :=
   { num := 221, path := "第三编 审判 / 第二章 第一审程序 / 第三节 简易程序",
     paras := [
-    ⟨["人民法院在审理过程中，发现不宜适用简易程序的，应当按照", "本章第一节", "或者第二节的规定重新审理。"], []⟩] }
+    ⟨["人民法院在审理过程中，发现不宜适用简易程序的，应当按照", "本章第一节或者第二节", "的规定重新审理。"], []⟩] }
 
 /-- 第222条 -/
 def a222 : Article :=
@@ -1511,7 +1511,7 @@ def a225 : Article :=
 def a226 : Article :=
   { num := 226, path := "第三编 审判 / 第二章 第一审程序 / 第四节 速裁程序",
     paras := [
-    ⟨["人民法院在审理过程中，发现有被告人的行为不构成犯罪或者不应当追究其刑事责任、被告人违背意愿认罪认罚、被告人否认指控的犯罪事实或者其他不宜适用速裁程序审理的情形的，应当按照", "本章第一节", "或者第三节的规定重新审理。"], []⟩] }
+    ⟨["人民法院在审理过程中，发现有被告人的行为不构成犯罪或者不应当追究其刑事责任、被告人违背意愿认罪认罚、被告人否认指控的犯罪事实或者其他不宜适用速裁程序审理的情形的，应当按照", "本章第一节或者第三节", "的规定重新审理。"], []⟩] }
 
 /-- 第227条 -/
 def a227 : Article :=
@@ -1896,7 +1896,7 @@ def a281 : Article :=
 def a282 : Article :=
   { num := 282, path := "第五编 特别程序 / 第一章 未成年人刑事案件诉讼程序",
     paras := [
-    ⟨["对于未成年人涉嫌刑法分则第四章、第五章、第六章规定的犯罪，可能判处一年有期徒刑以下刑罚，符合起诉条件，但有悔罪表现的，人民检察院可以作出附条件不起诉的决定。人民检察院在作出附条件不起诉的决定以前，应当听取公安机关、被害人的意见。"], []⟩,
+    ⟨["对于未成年人涉嫌刑法分则", "第四章", "、", "第五章", "、", "第六章", "规定的犯罪，可能判处一年有期徒刑以下刑罚，符合起诉条件，但有悔罪表现的，人民检察院可以作出附条件不起诉的决定。人民检察院在作出附条件不起诉的决定以前，应当听取公安机关、被害人的意见。"], []⟩,
     ⟨["对附条件不起诉的决定，公安机关要求复议、提请复核或者被害人申诉的，适用", "本法第一百七十九条", "、", "第一百八十条", "的规定。"], []⟩,
     ⟨["未成年犯罪嫌疑人及其法定代理人对人民检察院决定附条件不起诉有异议的，人民检察院应当作出起诉的决定。"], []⟩] }
 
@@ -1938,7 +1938,7 @@ def a287 : Article :=
 def a288 : Article :=
   { num := 288, path := "第五编 特别程序 / 第二章 当事人和解的公诉案件诉讼程序",
     paras := [
-    ⟨["下列公诉案件，犯罪嫌疑人、被告人真诚悔罪，通过向被害人赔偿损失、赔礼道歉等方式获得被害人谅解，被害人自愿和解的，双方当事人可以和解："], [["（一）因民间纠纷引起，涉嫌刑法分则第四章、第五章规定的犯罪案件，可能判处三年有期徒刑以下刑罚的；"], ["（二）除渎职犯罪以外的可能判处七年有期徒刑以下刑罚的过失犯罪案件。"]]⟩,
+    ⟨["下列公诉案件，犯罪嫌疑人、被告人真诚悔罪，通过向被害人赔偿损失、赔礼道歉等方式获得被害人谅解，被害人自愿和解的，双方当事人可以和解："], [["（一）因民间纠纷引起，涉嫌刑法分则", "第四章", "、", "第五章", "规定的犯罪案件，可能判处三年有期徒刑以下刑罚的；"], ["（二）除渎职犯罪以外的可能判处七年有期徒刑以下刑罚的过失犯罪案件。"]]⟩,
     ⟨["犯罪嫌疑人、被告人在五年以内曾经故意犯罪的，不适用本章规定的程序。"], []⟩] }
 
 /-- 第289条 -/
@@ -2144,7 +2144,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第308条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 308).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（66 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（68 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 30, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 30 1 },
    { fromArticle := 39, fromPara := 5, fromItem := 0, piece := 1, text := "第一款", target := .para 39 1 },
@@ -2186,9 +2186,11 @@ def refs : List Ref :=
    { fromArticle := 212, fromPara := 2, fromItem := 0, piece := 1, text := "本法第二百零八条第一款", target := .para 208 1 },
    { fromArticle := 212, fromPara := 2, fromItem := 0, piece := 3, text := "第二款", target := .para 208 2 },
    { fromArticle := 219, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节", target := .chapterSection 3 2 1 },
-   { fromArticle := 221, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节", target := .chapterSection 3 2 1 },
+   { fromArticle := 221, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节或者第二节", target := .chapterSection 3 2 1 },
+   { fromArticle := 221, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节或者第二节", target := .chapterSection 3 2 2 },
    { fromArticle := 224, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节", target := .chapterSection 3 2 1 },
-   { fromArticle := 226, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节", target := .chapterSection 3 2 1 },
+   { fromArticle := 226, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节或者第三节", target := .chapterSection 3 2 1 },
+   { fromArticle := 226, fromPara := 1, fromItem := 0, piece := 1, text := "本章第一节或者第三节", target := .chapterSection 3 2 3 },
    { fromArticle := 236, fromPara := 2, fromItem := 0, piece := 1, text := "前款第三项", target := .item 236 1 3 },
    { fromArticle := 237, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 237 1 },
    { fromArticle := 239, fromPara := 1, fromItem := 0, piece := 1, text := "本法第二百二十七条", target := .article 227 },
@@ -2227,10 +2229,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国刑事诉讼法", category := "法律",
     published := "2018-10-26", effective := "2018-10-26", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff8080816f135f46016f1d1b81b01351

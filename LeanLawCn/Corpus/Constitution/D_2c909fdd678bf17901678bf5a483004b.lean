@@ -693,7 +693,7 @@ def a95 : Article :=
     paras := [
     ⟨["省、直辖市、县、市、市辖区、乡、民族乡、镇设立人民代表大会和人民政府。"], []⟩,
     ⟨["地方各级人民代表大会和地方各级人民政府的组织由法律规定。"], []⟩,
-    ⟨["自治区、自治州、自治县设立自治机关。自治机关的组织和工作根据宪法第三章第五节、第六节规定的基本原则由法律规定。"], []⟩] }
+    ⟨["自治区、自治州、自治县设立自治机关。自治机关的组织和工作根据宪法", "第三章第五节", "、第六节规定的基本原则由法律规定。"], []⟩] }
 
 /-- 第96条 -/
 def a96 : Article :=
@@ -828,7 +828,7 @@ def a114 : Article :=
 def a115 : Article :=
   { num := 115, path := "第三章 国家机构 / 第六节 民族自治地方的自治机关",
     paras := [
-    ⟨["自治区、自治州、自治县的自治机关行使宪法第三章第五节规定的地方国家机关的职权，同时依照宪法、民族区域自治法和其他法律规定的权限行使自治权，根据本地方实际情况贯彻执行国家的法律、政策。"], []⟩] }
+    ⟨["自治区、自治州、自治县的自治机关行使宪法", "第三章第五节", "规定的地方国家机关的职权，同时依照宪法、民族区域自治法和其他法律规定的权限行使自治权，根据本地方实际情况贯彻执行国家的法律、政策。"], []⟩] }
 
 /-- 第116条 -/
 def a116 : Article :=
@@ -1078,10 +1078,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国宪法（2018年修正文本）", category := "宪法",
     published := "2018-03-11", effective := "2018-03-11", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Constitution.D_2c909fdd678bf17901678bf5a483004b

@@ -67,10 +67,10 @@
   },
   "corpus": {
     "documents": 1713,
-    "articles": 56946,
+    "articles": 56941,
     "amending_documents": 9,
     "checked_documents": 1246,
-    "internal_references": 9168,
+    "internal_references": 9223,
     "without_articles": 458,
     "by_group": {
       "修正案": {
@@ -81,13 +81,13 @@
         "documents": 563,
         "articles": 8925,
         "checked_documents": 348,
-        "internal_references": 1735,
+        "internal_references": 1780,
         "without_articles": 211,
         "amending_documents": 4
       },
       "宪法": {
         "documents": 7,
-        "articles": 338,
+        "articles": 333,
         "amending_documents": 5,
         "checked_documents": 2,
         "internal_references": 0
@@ -103,7 +103,7 @@
         "documents": 310,
         "articles": 23861,
         "checked_documents": 301,
-        "internal_references": 4314,
+        "internal_references": 4322,
         "without_articles": 9
       },
       "法律解释": {
@@ -120,7 +120,7 @@
         "documents": 609,
         "articles": 23314,
         "checked_documents": 585,
-        "internal_references": 3062,
+        "internal_references": 3064,
         "without_articles": 24
       }
     },
@@ -132,7 +132,7 @@
       "条号后面没有空格，生成时补上": 28,
       "空格在\"条\"字前面（\"第N　条\"），生成时改正": 2
     },
-    "unextracted": 197,
+    "unextracted": 65,
     "repealed_laws": 30,
     "repealed_laws_with_repeal_clause": 25,
     "repealed_law_citations": 91,
@@ -185,22 +185,22 @@
     }
   },
   "cross_law": {
-    "references": 4357,
-    "citing_documents": 401,
-    "lean_modules": 388,
+    "references": 4424,
+    "citing_documents": 405,
+    "lean_modules": 390,
     "cited_documents": 144,
-    "ok": 4136,
+    "ok": 4193,
     "missing": 154,
     "repealed": 29,
-    "not_in_db": 30,
+    "not_in_db": 31,
     "old_version": 5,
     "no_articles": 1,
-    "unparsed": 2,
-    "ok_cited_newer": 2102,
+    "unparsed": 11,
+    "ok_cited_newer": 2141,
     "missing_cited_newer": 152
   },
   "cross_law_versions": {
-    "references": 2254,
+    "references": 2293,
     "compared_documents": 121,
     "old_versions": 38,
     "same": 292,
@@ -211,9 +211,9 @@
     "replaced": 42,
     "deleted": 0,
     "then_missing": 0,
-    "range": 6,
-    "no_old": 859,
-    "published_before": 471,
+    "range": 15,
+    "no_old": 875,
+    "published_before": 485,
     "ok": {
       "same": 292,
       "cosmetic": 7,
@@ -223,9 +223,9 @@
       "replaced": 40,
       "deleted": 0,
       "then_missing": 0,
-      "range": 6,
-      "no_old": 833,
-      "published_before": 471
+      "range": 15,
+      "no_old": 849,
+      "published_before": 485
     },
     "missing": {
       "same": 0,

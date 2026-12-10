@@ -328,7 +328,7 @@ def a45 : Article :=
 def a46 : Article :=
   { num := 46, path := "",
     paras := [
-    ⟨["计算机软件开发等合同争议，著作权法以及其他法律、行政法规另有规定的，依照其规定；没有规定的，适用民法典第三编第一分编的规定，并可以参照民法典第三编第二分编第二十章和本解释的有关规定处理。"], []⟩] }
+    ⟨["计算机软件开发等合同争议，著作权法以及其他法律、行政法规另有规定的，依照其规定；没有规定的，适用民法典", "第三编", "第一分编的规定，并可以参照民法典", "第三编", "第二分编第二十章和本解释的有关规定处理。"], []⟩] }
 
 /-- 第47条 -/
 def a47 : Article :=
@@ -386,10 +386,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于审理技术合同纠纷案件适用法律若干问题的解释", category := "司法解释",
     published := "2020-12-29", effective := "2021-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_ff808181799df6140179ad1612e52172

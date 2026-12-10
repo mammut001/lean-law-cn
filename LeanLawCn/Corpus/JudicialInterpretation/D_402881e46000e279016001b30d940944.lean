@@ -31,10 +31,15 @@ def appendix : List String :=
    "我们倾向于第二种意见。",
    "当否，请批复。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院研究室关于上级人民检察院能否调阅下级人民法院审判卷宗问题的答复", category := "司法解释",
     published := "1995-01-17", effective := "1995-01-17", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46000e279016001b30d940944

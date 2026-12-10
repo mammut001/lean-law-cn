@@ -29,10 +29,15 @@ def appendix : List String :=
    "（1）执行款＝清偿的法律文书确定的金钱债务＋清偿的迟延履行期间的债务利息。",
    "（2）清偿的迟延履行期间的债务利息＝清偿的法律文书确定的金钱债务×同期贷款基准利率×2×迟延履行期间。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于在执行工作中如何计算迟延履行期间的债务利息等问题的批复", category := "司法解释",
     published := "2009-05-11", effective := "2009-05-18", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e46005230d0160055624d4017c

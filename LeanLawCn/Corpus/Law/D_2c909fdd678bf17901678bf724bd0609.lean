@@ -10,9 +10,9 @@ namespace LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf724bd0609
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `2c909fdd678bf17901678bf724bd0609` 的官方 docx，SHA-256 `903cc8d5f5c57162c8f5e041293a724e45e9e4e757a2c958fd9121047ffd90ae`。
 
-内部引用一共 18 处，按能否找到目标分成 `refs`（18 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。
+内部引用一共 16 处，按能否找到目标分成 `refs`（16 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。
 
-原文有 2 个表格，没有收入。 -/
+原文有 2 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -165,12 +165,7 @@ def a21 : Article :=
 def a22 : Article :=
   { num := 22, path := "",
     paras := [
-    ⟨["本法自公布之日起施行。"], []⟩,
-    ⟨["个人所得税税率表一（综合所得适用）"], []⟩,
-    ⟨["（注1：本表所称全年应纳税所得额是指依照", "本法第六条", "的规定，居民个人取得综合所得以每一纳税年度收入额减除费用六万元以及专项扣除、专项附加扣除和依法确定的其他扣除后的余额。"], []⟩,
-    ⟨["注2：非居民个人取得工资、薪金所得，劳务报酬所得，稿酬所得和特许权使用费所得，依照本表按月换算后计算应纳税额。）"], []⟩,
-    ⟨["个人所得税税率表二（经营所得适用）"], []⟩,
-    ⟨["（注：本表所称全年应纳税所得额是指依照", "本法第六条", "的规定，以每一纳税年度的收入总额减除成本、费用以及损失后的余额。）"], []⟩] }
+    ⟨["本法自公布之日起施行。"], []⟩] }
 
 /-- 全部 22 条，按原文顺序。 -/
 def articles : List Article :=
@@ -180,7 +175,7 @@ def articles : List Article :=
 /-- 各条的编号和形状（每一款下的项数）。 -/
 def entries : List (ArtId × Shape) :=
   [(1, [0,0,0]), (2, [9,0]), (3, [3]), (4, [10,0]), (5, [2,0]), (6, [6,0,0,0]), (7, [0]), (8, [3,0]), (9, [0,0]), (10, [7,0]), (11, [0,0,0]), (12, [0,0]),
-   (13, [0,0,0,0,0]), (14, [0,0]), (15, [0,0,0]), (16, [0]), (17, [0]), (18, [0]), (19, [0]), (20, [0]), (21, [0]), (22, [0,0,0,0,0,0])]
+   (13, [0,0,0,0,0]), (14, [0,0]), (15, [0,0,0]), (16, [0]), (17, [0]), (18, [0]), (19, [0]), (20, [0]), (21, [0]), (22, [0])]
 
 /-- 骨架。 -/
 def skeleton : Skeleton :=
@@ -193,7 +188,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第22条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 22).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（18 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（16 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 2, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项至第四项", target := .item 2 1 1 },
    { fromArticle := 2, fromPara := 2, fromItem := 0, piece := 1, text := "前款第一项至第四项", target := .item 2 1 2 },
@@ -210,9 +205,7 @@ def refs : List Ref :=
    { fromArticle := 2, fromPara := 2, fromItem := 0, piece := 5, text := "前款第五项至第九项", target := .item 2 1 9 },
    { fromArticle := 4, fromPara := 2, fromItem := 0, piece := 0, text := "前款第十项", target := .item 4 1 10 },
    { fromArticle := 6, fromPara := 4, fromItem := 0, piece := 0, text := "本条第一款第一项", target := .item 6 1 1 },
-   { fromArticle := 8, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 8 1 },
-   { fromArticle := 22, fromPara := 3, fromItem := 0, piece := 1, text := "本法第六条", target := .article 6 },
-   { fromArticle := 22, fromPara := 6, fromItem := 0, piece := 1, text := "本法第六条", target := .article 6 }]
+   { fromArticle := 8, fromPara := 2, fromItem := 0, piece := 1, text := "前款", target := .para 8 1 }]
 
 /-- 每一处引用都找得到目标。 -/
 theorem refs_unresolved : unresolved skeleton refs = [] := by decide +kernel
@@ -226,12 +219,24 @@ def preamble : List String :=
 
 /-- 附件。 -/
 def appendix : List String :=
-  []
+  ["个人所得税税率表一（综合所得适用）",
+   "〔表1〕",
+   "（注1：本表所称全年应纳税所得额是指依照本法第六条的规定，居民个人取得综合所得以每一纳税年度收入额减除费用六万元以及专项扣除、专项附加扣除和依法确定的其他扣除后的余额。",
+   "注2：非居民个人取得工资、薪金所得，劳务报酬所得，稿酬所得和特许权使用费所得，依照本表按月换算后计算应纳税额。）",
+   "个人所得税税率表二（经营所得适用）",
+   "〔表2〕",
+   "（注：本表所称全年应纳税所得额是指依照本法第六条的规定，以每一纳税年度的收入总额减除成本、费用以及损失后的余额。）"]
+
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["级数", "全年应纳税所得额", "税率（%）"], ["1", "不超过36000元的", "3"], ["2", "超过36000元至144000元的部分", "10"], ["3", "超过144000元至300000元的部分", "20"], ["4", "超过300000元至420000元的部分", "25"], ["5", "超过420000元至660000元的部分", "30"], ["6", "超过660000元至960000元的部分", "35"], ["7", "超过960000元的部分", "45"]],
+   [["级数", "全年应纳税所得额", "税率（%）"], ["1", "不超过30000元的", "5"], ["2", "超过30000元至90000元的部分", "10"], ["3", "超过90000元至300000元的部分", "20"], ["4", "超过300000元至500000元的部分", "30"], ["5", "超过500000元的部分", "35"]]]
 
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国个人所得税法", category := "法律",
     published := "2018-08-31", effective := "2019-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_2c909fdd678bf17901678bf724bd0609

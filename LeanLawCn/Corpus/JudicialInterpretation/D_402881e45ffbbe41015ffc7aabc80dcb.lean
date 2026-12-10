@@ -194,7 +194,7 @@ def a27 : Article :=
 def a28 : Article :=
   { num := 28, path := "",
     paras := [
-    ⟨["企业由债权人申请破产的，如被申请破产的企业系国有企业，依照企业破产法第四章的规定，其上级主管部门可以申请对该企业进行整顿。整顿申请应当在债务人被宣告破产前提出。"], []⟩,
+    ⟨["企业由债权人申请破产的，如被申请破产的企业系国有企业，依照企业破产法", "第四章", "的规定，其上级主管部门可以申请对该企业进行整顿。整顿申请应当在债务人被宣告破产前提出。"], []⟩,
     ⟨["企业无上级主管部门的，企业股东会议可以通过决议并以股东会议名义申请对企业进行整顿。整顿工作由股东会议指定人员负责。"], []⟩] }
 
 /-- 第29条 -/
@@ -760,10 +760,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于审理企业破产案件若干问题的规定", category := "司法解释",
     published := "2002-07-30", effective := "2002-09-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc7aabc80dcb

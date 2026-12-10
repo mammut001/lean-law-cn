@@ -243,10 +243,15 @@ def appendix : List String :=
    "三、容易沉入海底，可能严重障碍捕鱼和航行的容器、废金属及其他笨重的废弃物。",
    "四、含有本附件第一、二项所列物质的阴沟污泥和疏浚物。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国海洋倾废管理条例", category := "行政法规",
     published := "2017-03-01", effective := "", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.AdministrativeRegulation.D_ff8080816f3cbb3c016f40fe730c106d

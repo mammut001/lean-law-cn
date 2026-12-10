@@ -247,10 +247,15 @@ def appendix : List String :=
    "戊、长96公分，高64公分。",
    "国旗制法图案"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国国旗法", category := "法律",
     published := "2020-10-17", effective := "2021-01-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff80808175265dd40175e4c1504b0f2e

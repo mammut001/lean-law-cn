@@ -12,7 +12,7 @@ namespace LeanLawCn.Corpus.Decision.D_ff808181966737700196865371d12ab8
 
 全文不分条，放在 `preamble` 里。
 
-原文有 1 个表格，没有收入。 -/
+原文有 1 个表格，在 `tables` 里；正文里在表格的位置写“〔表N〕”。 -/
 
 /-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/
 def preamble : List String :=
@@ -21,16 +21,22 @@ def preamble : List String :=
    "本决定自2025年5月1日起施行。",
    "授权国务院在中国（新疆）自由贸易试验区",
    "暂时调整适用《中华人民共和国",
-   "种子法》有关规定目录"]
+   "种子法》有关规定目录",
+   "〔表1〕"]
 
 /-- 附件。 -/
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  [[["法律规定", "调整内容"], ["第三十一条第一款　从事种子进出口业务的种子生产经营许可证，由国务院农业农村、林业草原主管部门核发。国务院农业农村、林业草原主管部门可以委托省、自治区、直辖市人民政府农业农村、林业草原主管部门接收申请材料。", "在中国（新疆）自由贸易试验区从事农作物种子进出口业务的，其种子生产经营许可证核发权限由国务院农业农村主管部门下放至新疆维吾尔自治区人民政府农业农村主管部门。"]]]
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "全国人民代表大会常务委员会关于授权国务院在中国（新疆）自由贸易试验区暂时调整适用《中华人民共和国种子法》有关规定的决定", category := "有关法律问题和重大问题的决定（部分）",
     published := "2025-04-30", effective := "2025-05-01", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808181966737700196865371d12ab8

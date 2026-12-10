@@ -10,7 +10,7 @@ namespace LeanLawCn.Corpus.Law.D_ff8081818d6a463901905f2cc2c12d3b
 
 文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff8081818d6a463901905f2cc2c12d3b` 的官方 docx，SHA-256 `03c2a9a411993e345b4ee228df57f9031242ac8d997b8e2618624c1df86788d1`。
 
-内部引用一共 17 处，按能否找到目标分成 `refs`（17 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
+内部引用一共 19 处，按能否找到目标分成 `refs`（19 处）和 `faults`（0 处）两组，各有定理；生成器不丢掉任何一处。 -/
 
 /-- 第1条 -/
 def a1 : Article :=
@@ -299,7 +299,7 @@ def a40 : Article :=
   { num := 40, path := "第五章 财产经营管理和收益分配",
     paras := [
     ⟨["农村集体经济组织可以将集体所有的经营性财产的收益权以份额形式量化到本农村集体经济组织成员，作为其参与集体收益分配的基本依据。"], []⟩,
-    ⟨["集体所有的经营性财产包括", "本法第三十六条第一款第一项", "中可以依法入市、流转的财产用益物权和", "第二项", "、", "第四项", "至", "第七项", "的财产。"], []⟩,
+    ⟨["集体所有的经营性财产包括", "本法第三十六条第一款第一项", "中可以依法入市、流转的财产用益物权和", "第二项", "、", "第四项至第七项", "的财产。"], []⟩,
     ⟨["国务院农业农村主管部门可以根据本法制定集体经营性财产收益权量化的具体办法。"], []⟩] }
 
 /-- 第41条 -/
@@ -508,7 +508,7 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第67条连续，没有缺号、重号，也没有“之几”。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 67).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
-/-- 内部引用（17 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
+/-- 内部引用（19 处），每一处都指向本文件中真实存在的条、款、项、编、章、节。 -/
 def refs : List Ref :=
   [{ fromArticle := 12, fromPara := 1, fromItem := 0, piece := 1, text := "前条", target := .article 11 },
    { fromArticle := 15, fromPara := 1, fromItem := 0, piece := 1, text := "本法第十三条第七项、第九项、第十项", target := .itemOfArticle 13 7 },
@@ -520,8 +520,10 @@ def refs : List Ref :=
    { fromArticle := 28, fromPara := 4, fromItem := 0, piece := 1, text := "本法第二十六条第一款", target := .para 26 1 },
    { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 1, text := "本法第三十六条第一款第一项", target := .item 36 1 1 },
    { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 3, text := "第二项", target := .item 36 1 2 },
-   { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 5, text := "第四项", target := .item 36 1 4 },
-   { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 7, text := "第七项", target := .item 36 1 7 },
+   { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 5, text := "第四项至第七项", target := .item 36 1 4 },
+   { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 5, text := "第四项至第七项", target := .item 36 1 5 },
+   { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 5, text := "第四项至第七项", target := .item 36 1 6 },
+   { fromArticle := 40, fromPara := 2, fromItem := 0, piece := 5, text := "第四项至第七项", target := .item 36 1 7 },
    { fromArticle := 58, fromPara := 1, fromItem := 0, piece := 1, text := "本法第三十五条第二款", target := .para 35 2 },
    { fromArticle := 58, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 58 1 },
    { fromArticle := 60, fromPara := 2, fromItem := 0, piece := 0, text := "前款", target := .para 60 1 },
@@ -542,10 +544,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "中华人民共和国农村集体经济组织法", category := "法律",
     published := "2024-06-28", effective := "2025-05-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Law.D_ff8081818d6a463901905f2cc2c12d3b

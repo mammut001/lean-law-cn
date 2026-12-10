@@ -32,10 +32,15 @@ def appendix : List String :=
    "第三种意见认为，治安室工作人员在执行治安管理职务中违法乱纪打伤当事人，不属具体行政行为造成的损害，而属于执行职务中造成的民事侵权损害。民法通则第一百二十一条规定：“国家机关或者国家机关工作人员在执行职务中，侵犯公民、法人的合法权益造成损害的，应承担民事责任。”根据这一规定，乡政府应承担民事赔偿责任。",
    "我们倾向于第二种意见，当否，请批复。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院行政审判庭关于乡治安室工作人员执行职务中故意伤害当事人造成的损害乡人民政府应否承担责任问题的电话答复", category := "司法解释",
     published := "1991-10-10", effective := "1991-10-10", status := "有效",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc61e61d0b77

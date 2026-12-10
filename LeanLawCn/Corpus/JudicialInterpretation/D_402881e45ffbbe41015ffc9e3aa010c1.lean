@@ -16,7 +16,7 @@ namespace LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc9e3aa0
 def a1 : Article :=
   { num := 1, path := "",
     paras := [
-    ⟨["以进行走私、逃汇、洗钱、骗税等犯罪活动为目的，使用虚假、无效的凭证、商业单据或者采取其他手段向外汇指定银行骗购外汇的，应当分别按照刑法分则第三章第二节、", "第一百九十条", "、", "第一百九十一条", "和", "第二百零四条", "等规定定罪处罚。"], []⟩,
+    ⟨["以进行走私、逃汇、洗钱、骗税等犯罪活动为目的，使用虚假、无效的凭证、商业单据或者采取其他手段向外汇指定银行骗购外汇的，应当分别按照刑法分则", "第三章第二节", "、", "第一百九十条", "、", "第一百九十一条", "和", "第二百零四条", "等规定定罪处罚。"], []⟩,
     ⟨["非国有公司、企业或者其他单位，与国有公司、企业或者其他国有单位勾结逃汇的，以逃汇罪的共犯处罚。"], []⟩] }
 
 /-- 第2条 -/
@@ -91,10 +91,15 @@ def preamble : List String :=
 def appendix : List String :=
   []
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "最高人民法院关于审理骗购外汇、非法买卖外汇刑事案件具体应用法律若干问题的解释", category := "司法解释",
     published := "1998-08-28", effective := "1998-09-01", status := "有效",
-    preamble := preamble, articles := articles, appendix := appendix }
+    preamble := preamble, articles := articles, appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffbbe41015ffc9e3aa010c1

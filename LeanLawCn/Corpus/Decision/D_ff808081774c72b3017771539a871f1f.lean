@@ -85,10 +85,15 @@ def appendix : List String :=
    "7、任何“外国”、“其他国家”等相类似的名称或词句，应解释为中华人民共和国以外的任何国家或地区，或者根据该项法律或条款的内容解释为“澳门特别行政区以外的任何地方”；任何“外籍人士”等相类似的名称或词句，应解释为中华人民共和国公民以外的任何人士。",
    "8、任何“审计法院”和“反贪污暨反行政违法性高级专员公署”等类似的名称或词句，应解释为“审计署”和“廉政公署”。"]
 
+/-- 表格（每个表格若干行，每行若干格），在正文里的位置写作“〔表N〕”。 -/
+def tables : List (List (List String)) :=
+  []
+
 /-- 这份文件。 -/
 def doc : Doc :=
   { title := "全国人民代表大会常务委员会关于根据《中华人民共和国澳门特别行政区基本法》第一百四十五条处理澳门原有法律的决定", category := "有关法律问题和重大问题的决定（部分）",
     published := "", effective := "1999-10-31", status := "（数据库不标时效性）",
-    preamble := preamble, articles := [], appendix := appendix }
+    preamble := preamble, articles := [], appendix := appendix,
+    tables := tables }
 
 end LeanLawCn.Corpus.Decision.D_ff808081774c72b3017771539a871f1f
