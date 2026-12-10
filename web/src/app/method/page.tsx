@@ -24,6 +24,15 @@ const CROSS_KINDS: [string, string][] = [
   ["missing_quoted", "这些引用文字也出自原文"],
 ]
 
+const VERSION_KINDS: [string, string, string][] = [
+  ["then_found", "then_…_found", "引用目标在引用方公布时施行的版本里找得到"],
+  ["then_quoted", "then_…_quoted", "这些引用文字都出自引用方原文"],
+  ["then_none", "then_…_missing_none", "当时的版本里也找不到"],
+  ["same", "…_a<N>_same", "旧版本那一条和现行同号条全文一字不差"],
+  ["moved", "…_a<N>_moved_a<M>", "旧版本第 N 条的全文一字不差就是现行第 M 条"],
+  ["changed", "…_a<N>_changed", "旧版本和现行版本都有第 N 条，全文不同"],
+]
+
 const H2 = ({ children }: { children: React.ReactNode }) => (
   <h2 className="font-serif text-[1.5rem] font-bold text-ink">{children}</h2>
 )
@@ -104,7 +113,7 @@ export default function MethodPage() {
       </section>
 
       <section className="space-y-6">
-        <H2>全部 {fmt(thms.length + lean.corpus.total + lean.cross.total)} 条定理</H2>
+        <H2>全部 {fmt(lean.total)} 条定理</H2>
         <div className="max-w-[42rem] space-y-3">
           <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
             全语料除民法典、劳动合同法以外的 {fmt(lean.corpus.modules)} 份文件，每份一个模块，在{" "}
@@ -143,6 +152,30 @@ export default function MethodPage() {
                   <td className="py-1.5 pr-4 text-ink-2">{text}</td>
                   <td className="py-1.5 text-right text-ink tabular-nums">
                     {fmt(lean.cross.byKind[k as keyof typeof lean.cross.byKind] ?? 0)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
+            被引法律在引用之后修订过的，引用方公布时施行的旧版本放在{" "}
+            <a className="underline underline-offset-4" href={leanFile("LeanLawCn/History")}>
+              LeanLawCn/History
+            </a>
+            （{lean.versions.history} 份，各有骨架和条号定理，共 {lean.versions.historyTheorems} 条），对照放在{" "}
+            <a className="underline underline-offset-4" href={leanFile("LeanLawCn/Versions")}>
+              LeanLawCn/Versions
+            </a>
+            ，每份引用方一个模块（{lean.versions.modules} 个），一共 {fmt(lean.versions.total)} 条：
+          </p>
+          <table className="w-full text-[0.9375rem]">
+            <tbody>
+              {VERSION_KINDS.filter(([k]) => k in lean.versions.byKind).map(([k, name, text]) => (
+                <tr key={k} className="border-b border-rule">
+                  <td className="py-1.5 pr-4 font-mono text-[0.8125rem] text-ink">{name}</td>
+                  <td className="py-1.5 pr-4 text-ink-2">{text}</td>
+                  <td className="py-1.5 text-right text-ink tabular-nums">
+                    {fmt(lean.versions.byKind[k as keyof typeof lean.versions.byKind] ?? 0)}
                   </td>
                 </tr>
               ))}

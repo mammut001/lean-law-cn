@@ -7,7 +7,7 @@ import lean from "@/data/lean-sources.json"
 import summary from "@/data/summary.json"
 import lrb from "@/data/lawrefbook.json"
 import type { Article, BriefArticle, Citation, Graph, GridRow } from "@/lib/types"
-import { fmt } from "@/lib/site"
+import { fmt, int2cn } from "@/lib/site"
 import { Section, Basis } from "@/components/section"
 import { ArcDiagram } from "@/components/arc-diagram"
 import { ArticleText } from "@/components/article-text"
@@ -47,6 +47,11 @@ export default function Home() {
   const crossEx = findings.crossExample
   const short = (t: string) => t.replace("中华人民共和国", "")
   const xl = summary.cross_law
+  const xv = summary.cross_law_versions
+  const okCompared = ["same", "cosmetic", "revised", "moved", "moved_revised", "replaced", "range"].reduce(
+    (k, x) => k + (xv.ok[x as keyof typeof xv.ok] ?? 0),
+    0,
+  )
   const layout = findings.anomalies.filter((a) => !a.kind.includes("漏了"))
   const layoutDocs = new Set(layout.map((a) => a.doc)).size
   const cites = repealed.citations as Citation[]
@@ -193,7 +198,13 @@ export default function Home() {
                 <>
                   “{crossEx.text}”引的是《{short(crossEx.cited)}》。现行文本（{crossEx.citedEffective} 施行）的
                   {crossEx.citedArticle?.label}讲的是“{crossEx.citedArticle?.paras[0].t.slice(0, 16)}……”，不分项，
-                  Lean 定理证明这一处找不到。这份解释公布之后，被引法律又修正了一次，条文重排；再审的十三项情形现在在第二百一十一条。
+                  Lean 定理证明这一处找不到。
+                  {crossEx.v?.status === "moved" && crossEx.v.old && crossEx.v.to && (
+                    <>
+                      拿这份解释公布时施行的版本（{crossEx.v.old.published} 公布）对照，Lean 定理还证明：那一版的
+                      {crossEx.citedArticle?.label}，全文一字不差就是现行的第{int2cn(Number(crossEx.v.to))}条。
+                    </>
+                  )}
                   这份解释里这样找不到的引用一共 {crossEx.count} 处。
                 </>
               }
@@ -206,9 +217,14 @@ export default function Home() {
             法律之间的引用：{fmt(xl.citing_documents)} 份文件引用其他法律的条款，认出被引法律和条款的{" "}
             {fmt(xl.ok + xl.missing)} 处，在被引法律的现行文本里 {xl.missing} 处找不到，其中 {xl.missing_cited_newer}{" "}
             处是被引法律后来修订了、引用方没跟着改。找得到的 {fmt(xl.ok)} 处里也有 {fmt(xl.ok_cited_newer)}{" "}
-            处的被引法律是后来修订的，条号还在，说的未必还是原来那一条。
+            处的被引法律是后来修订的，条号还在，说的未必还是原来那一条：拿当时的版本对照了 {fmt(okCompared)} 处，
+            Lean 证明其中 {xv.ok.moved} 处当时引的那一条原文已经一字不差挪到了别的条号，另有 {xv.ok.moved_revised + xv.ok.replaced}{" "}
+            处改写后挪了或者同一个条号已是别的内容。
             <Link href="/findings#cross" className="ml-1 text-ink underline underline-offset-4">
-              看全部 {xl.missing} 处
+              看找不到的 {xl.missing} 处
+            </Link>
+            <Link href="/findings#versions" className="ml-3 text-ink underline underline-offset-4">
+              看挪了的 {xv.ok.moved + xv.ok.moved_revised + xv.ok.replaced} 处
             </Link>
           </p>
 
@@ -310,10 +326,10 @@ export default function Home() {
             <Seal size={52} />
             <h3 className="font-sans font-semibold text-ink">Lean 证明</h3>
             <p className="text-[0.9375rem] text-ink-2">
-              内核按文本结构检查过的定理，一共 {fmt(lean.theorems.length + lean.corpus.total + lean.cross.total)} 条：
+              内核按文本结构检查过的定理，一共 {fmt(lean.total)} 条：
               全语料每份文件的骨架都从全文数出来，条号连续或者缺了哪几条，{fmt(corpus.internal_references)}
               处内部引用、{fmt(xl.ok + xl.missing)} 处法律之间的引用能不能找到目标、引用文字是不是原文；
-              经济补偿和继承顺序的性质。
+              被引法律修订前后，被引的那一条是否一字未改、挪到了哪一条；经济补偿和继承顺序的性质。
             </p>
           </div>
           <div className="space-y-3">

@@ -116,8 +116,19 @@ def _target_dict(t) -> dict:
     return {"kind": t.kind, **{k: getattr(t, k) for k in keep[t.kind].split() if k != "s" or t.s}}
 
 
+VRANK = ["replaced", "deleted", "moved", "moved_revised", "revised", "cosmetic", "same", "then_missing", "range",
+         "published_before", "no_old"]
+
+
+def version_json(o, m) -> dict:
+    """对照旧版本的结果：当时的版本、对照结论、原文现在在哪一条。"""
+    return {"status": m.status, "old": o and {"doc": o.bbbs, "published": o.published,
+                                               "effective": o.effective or o.published},
+            "to": m.to and akey(*m.to), "ratio": round(m.ratio, 2), "seg": m.seg_same}
+
+
 def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | None, law: dict | None = None,
-             xrefs=None, cited_by=None, cross=None) -> dict:
+             xrefs=None, cited_by=None, cross=None, versions=None, vmod=None) -> dict:
     """条文页的一份文件：元数据、全文、引用（不检查引用的文件不列引用）和 Lean 里的名字、定理。
     xrefs：这份文件引用其他法律的结果（挂到对应的外部引用上）；cited_by：其他文件引用它的哪一条。"""
     if law is None:
@@ -132,6 +143,9 @@ def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | N
             if not r["external"] or not xs:
                 continue
             x0 = min(xs, key=lambda x: XRANK.index(x.status))
+            vs = [versions[id(x)] for x in xs if versions and id(x) in versions]
+            if vs:
+                r["v"] = version_json(*min(vs, key=lambda v: VRANK.index(v[1].status)))
             r["x"] = {"status": x0.status, "law": x0.law,
                       **({"doc": x0.cited.bbbs, "title": x0.cited.title,
                           "effective": x0.cited.effective or x0.cited.published,
@@ -142,7 +156,7 @@ def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | N
             "published": e.published, "effective": e.effective, "status": e.status,
             "checked": rs is not None, "tables": off.tables, "preamble": off.preamble, "appendix": off.appendix,
             "lean": {"ns": lean["ns"], "file": lean_file, "dir": lean_dir, "theorems": lean["theorems"],
-                     "cross": cross},
+                     "cross": cross, "versions": vmod},
             "citedBy": cited_by or {},
             "tree": law["tree"], "articles": law["articles"]}
 
@@ -195,7 +209,9 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
         d, rs = web["lean_refs"][e.bbbs]
         lean = web["lean_docs"][e.bbbs]
         extra = {"xrefs": web["cross"].get(e.bbbs), "cited_by": cited_by.get(e.bbbs),
-                 "cross": web.get("cross_modules", {}).get(e.bbbs)}
+                 "cross": web.get("cross_modules", {}).get(e.bbbs),
+                 "versions": {id(x): (o, m) for x, o, m in web["versions"].get(e.bbbs, [])},
+                 "vmod": web.get("version_modules", {}).get(e.bbbs)}
         if e.bbbs in modeled:
             law, lean_dir = modeled[e.bbbs]
             ns = lean["ns"]
@@ -204,6 +220,12 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
         else:
             f = lean["ns"].replace(".", "/") + ".lean"
             _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, f, None, **extra))
+    # 被引法律的旧版本：条文页可以打开（不在文件清单里，从引用处点进来）
+    current = {e.title: e.bbbs for e, _ in web["all"]}
+    for e, off, d, lean in web.get("history_docs", []):
+        _dump(pub / "docs" / f"{e.bbbs}.json",
+              {**doc_json(e, off, d, None, lean, lean["ns"].replace(".", "/") + ".lean", None),
+               "current": current.get(e.title)})
     _dump(src / "civil-code-graph.json", graph_json(cc_law))
     # 首页弧线图点开时要看的条文：引用的出处，以及单条或五条以内的被引范围
     need = set()
@@ -263,6 +285,10 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     # 法律之间的引用：在被引法律现行文本里找不到的
     cross = []
     entries = {e.bbbs: e for e, _ in web["all"]}
+    vmap = {id(x): (o, m) for rs in web["versions"].values() for x, o, m in rs}
+    hist_label = {}
+    for he, _, hd, _ in web.get("history_docs", []):
+        hist_label[he.bbbs] = {(a.num, a.suffix): label(a) for a in hd.articles}
     for b, xs in web["cross"].items():
         e = entries[b]
         for x in xs:
@@ -278,7 +304,24 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
                           "citedEffective": x.cited.effective or x.cited.published,
                           "newer": (x.cited.effective or x.cited.published) > e.published,
                           "target": _target_dict(x.target), "citedShape": c.shapes.get((x.target.a, x.target.s)),
-                          "citedMax": max(nums) if nums else 0})
+                          "citedMax": max(nums) if nums else 0,
+                          "v": version_json(*vmap[id(x)]) if id(x) in vmap else None})
+    # 对照旧版本：现行文本里找得到，但当时引的那一条现在在别处，或者同一个条号已经是别的内容
+    moved = []
+    for b, rs in web["versions"].items():
+        e = entries[b]
+        for x, o, m in rs:
+            if x.status != "ok" or m.status not in ("moved", "moved_revised", "replaced"):
+                continue
+            r = x.ref
+            moved.append({"id": b, "doc": e.title, "group": e.group, "published": e.published,
+                          "key": akey(r.from_article, r.from_suffix),
+                          "label": label(next(a for a in web["lean_refs"][b][0].articles
+                                              if (a.num, a.suffix) == (r.from_article, r.from_suffix))),
+                          "text": r.text, "citedId": x.cited.bbbs, "cited": x.cited.title,
+                          "citedEffective": x.cited.effective or x.cited.published,
+                          "target": _target_dict(x.target), **version_json(o, m)})
+    moved.sort(key=lambda m: (["moved", "moved_revised", "replaced"].index(m["status"]), m["doc"]))
     # 首页举的例子：找不到的最多的那份文件里的第一处
     example = None
     most = Counter(m["id"] for m in cross).most_common(1)
@@ -291,7 +334,7 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
         example = {**ex, "count": most[0][1], "article": {k: art[k] for k in ("n", "s", "label", "paras", "refs")},
                    "citedArticle": cart and {k: cart[k] for k in ("n", "s", "label", "paras")}}
     _dump(src / "findings.json", {"refFaults": ref_faults, "structureFaults": struct, "anomalies": anomalies,
-                                  "crossMissing": cross, "crossExample": example})
+                                  "crossMissing": cross, "crossExample": example, "versionMoved": moved})
     _dump(src / "repealed.json", {"laws": repealed, "citations": hits})
     _dump(src / "lawrefbook.json", {"catalogue": summary["lawrefbook_vs_official_catalogue"],
                                     "texts": [dict(zip(["law", "article", "para", "item", "lrb", "official", "diff"], r))
@@ -327,6 +370,18 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
             name = t.rsplit(".", 1)[1]
             xk[next(k for k in ("missing_none", "missing_quoted", "found", "quoted") if name.endswith("_" + k))] += 1
     lean["cross"] = {"total": sum(xk.values()), "modules": len(web.get("cross_modules", {})), "byKind": dict(xk)}
+    vk = defaultdict(int)
+    for t in thms:
+        if t.startswith("LeanLawCn.Versions."):
+            n = t.rsplit(".", 1)[1]
+            vk["then_none" if n.endswith("_missing_none") else "then_found" if n.endswith("_found")
+               else "then_quoted" if n.endswith("_quoted") else "moved" if "_moved_" in n
+               else "same" if n.endswith("_same") else "changed"] += 1
+    hist = [t for t in thms if t.startswith("LeanLawCn.History.")]
+    lean["versions"] = {"total": sum(vk.values()), "modules": len(web.get("version_modules", {})),
+                        "history": len(web.get("history_docs", [])), "historyTheorems": len(hist), "byKind": dict(vk)}
+    lean["theorems"] = [t for t in lean["theorems"] if not t.startswith(("LeanLawCn.Versions.", "LeanLawCn.History."))]
+    lean["total"] = len(thms)
     corpus = [t for t in thms if t.startswith("LeanLawCn.Corpus.")]
     kinds = defaultdict(int)
     for t in corpus:

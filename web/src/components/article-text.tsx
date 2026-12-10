@@ -48,21 +48,25 @@ function Segment({
     } else {
       const sp = s.span!
       const ext = sp.refs.every((r) => r.external)
-      const xr = sp.refs.find((r) => r.x)?.x
+      const xref = sp.refs.find((r) => r.x)
+      const xr = xref?.x
+      const v = xref?.v
       const bad = sp.refs.some((r) => r.ok === false) || xr?.status === "missing"
-      const link = ext && xr?.status === "ok"
+      const vbad = !bad && !!v && VERSION_BAD.includes(v.status)
+      const link = ext && (xr?.status === "ok" || !!v?.to)
       const on = active ? sp.refs.some(active) : false
-      const clickable = onRef && !bad && (!ext || link)
+      const clickable = onRef && (ext ? link : !bad)
       const cls = cn(
         "rounded-[2px] px-0.5 decoration-1 underline-offset-[5px]",
         ext && !link ? "underline decoration-dotted decoration-ink-3" : "underline decoration-ink-2",
         link && "decoration-dashed",
+        vbad && "text-zhu-2 decoration-zhu",
         bad && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-wavy decoration-solid",
         on && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-2",
         clickable && "cursor-pointer hover:bg-paper-2",
       )
       const title = ext
-        ? describeCross(sp.refs.find((r) => r.x) ?? sp.refs[0])
+        ? [describeCross(xref ?? sp.refs[0]), xref && describeVersion(xref)].filter(Boolean).join("；")
         : (bad ? "目标不存在：" : "") + sp.refs.map(describeTarget).join("；")
       out.push(
         clickable ? (
@@ -109,6 +113,47 @@ export function describeCross(r: ArticleRef): string {
       return `${law}不分条`
     default:
       return "没认出引的是哪部法律、哪一条"
+  }
+}
+
+/** 已经不指向原来内容的几种对照结果 */
+export const VERSION_BAD = ["moved", "moved_revised", "replaced", "deleted"]
+
+const keyLabel = (k: string) => {
+  const [n, s] = k.split("-").map(Number)
+  return `第${int2cn(n)}条${s ? `之${int2cn(s)}` : ""}`
+}
+
+/** 对照旧版本的结论：当时引的那一条现在在哪里、是否还是原来的内容 */
+export function describeVersion(r: ArticleRef): string | null {
+  const v = r.v
+  if (!v) return null
+  const t = r.x?.targets?.[0]
+  const art = t ? `第${int2cn(t.a ?? 0)}条${t.s ? `之${int2cn(t.s)}` : ""}` : "这一条"
+  const when = v.old ? `本文件公布时施行的版本（${v.old.published} 公布）` : ""
+  switch (v.status) {
+    case "same":
+      return `${when}的${art}，现行文本一字未改`
+    case "cosmetic":
+      return `${when}的${art}，现行文本只差标点、空格`
+    case "revised":
+      return `${when}的${art}，现在内容改过${v.seg ? "，被引的那一款（项）没变" : ""}`
+    case "moved":
+      return `${when}的${art}，现在一字不差在${keyLabel(v.to!)}`
+    case "moved_revised":
+      return `${when}的${art}，改写后最像现在的${keyLabel(v.to!)}（程序估计）`
+    case "replaced":
+      return `${when}的${art}，现在这个条号已是别的内容`
+    case "deleted":
+      return `${when}的${art}，现行文本里没有了`
+    case "then_missing":
+      return `${when}里也没有这个目标`
+    case "published_before":
+      return "本文件公布时，被引法律的现行版本已经公布，按引的就是它算"
+    case "no_old":
+      return "数据库里没有本文件公布时施行的版本，没法对照"
+    default:
+      return null
   }
 }
 

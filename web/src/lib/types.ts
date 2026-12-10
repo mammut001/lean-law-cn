@@ -23,6 +23,32 @@ export type ArticleRef = {
   ok?: boolean
   /** 法律之间的引用：认出的被引法律和在它现行文本里查找的结果 */
   x?: CrossRef
+  /** 被引法律在引用之后修订过：对照引用方公布时施行的旧版本 */
+  v?: VersionCheck
+}
+
+export type VersionStatus =
+  | "same"
+  | "cosmetic"
+  | "revised"
+  | "moved"
+  | "moved_revised"
+  | "replaced"
+  | "deleted"
+  | "then_missing"
+  | "range"
+  | "published_before"
+  | "no_old"
+
+export type VersionCheck = {
+  status: VersionStatus
+  /** 引用方公布时施行的版本 */
+  old: { doc: string; published: string; effective: string } | null
+  /** 原文现在在现行版本的哪一条 */
+  to: string | null
+  ratio: number
+  /** 同一条内容改过，但被引的那一款（项）没变 */
+  seg: boolean
 }
 
 export type CrossStatus = "ok" | "missing" | "repealed" | "not_in_db" | "old_version" | "no_articles" | "unparsed"
@@ -87,7 +113,11 @@ export type DocJson = {
     theorems: string[]
     /** 这份文件引用其他法律的定理所在模块 */
     cross: { ns: string; theorems: string[] } | null
+    /** 对照旧版本的定理所在模块 */
+    versions: { ns: string; theorems: string[] } | null
   }
+  /** 旧版本才有：同名现行版本的编号 */
+  current?: string | null
   /** 其他文件引用了它哪一条：条 -> [引用方编号, 引用方的条, 原文, 结果] */
   citedBy: Record<string, [string, string, string, CrossStatus][]>
   tree: TreeNode[]

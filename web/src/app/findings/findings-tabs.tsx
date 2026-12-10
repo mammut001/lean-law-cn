@@ -5,6 +5,7 @@ import Link from "next/link"
 import type { BriefArticle, Citation, RepealedLaw } from "@/lib/types"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CrossTab, type CrossMissing, type CrossSummary } from "./cross-tab"
+import { VersionsTab, type VersionMoved, type VersionSummary } from "./versions-tab"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -29,7 +30,7 @@ type StructFault = { id: string; lean: string; doc: string; group: string; publi
 type Anomaly = { doc: string; group: string; published: string; where: string; kind: string; context: string }
 type LrbText = { law: string; article: string | number; para: string | number; item: string | number; lrb: string; official: string; diff: string }
 
-const TABS = ["repealed", "cross", "refs", "structure", "text", "laws", "lrb"]
+const TABS = ["repealed", "cross", "versions", "refs", "structure", "text", "laws", "lrb"]
 const subscribeHash = (cb: () => void) => {
   window.addEventListener("hashchange", cb)
   return () => window.removeEventListener("hashchange", cb)
@@ -46,6 +47,8 @@ export function FindingsTabs({
   lrbTexts,
   crossMissing,
   crossSummary,
+  versionMoved,
+  versionSummary,
 }: {
   refFaults: RefFault[]
   structureFaults: StructFault[]
@@ -55,6 +58,8 @@ export function FindingsTabs({
   lrbTexts: LrbText[]
   crossMissing: CrossMissing[]
   crossSummary: CrossSummary
+  versionMoved: VersionMoved[]
+  versionSummary: VersionSummary
 }) {
   const citing = citations.filter((c) => !c.repealClause && !c.amending)
   // 网址里的 #cross 之类直接打开对应的标签
@@ -73,6 +78,7 @@ export function FindingsTabs({
       <TabsList className="h-auto flex-wrap justify-start [&>*]:flex-none">
         <TabsTrigger value="repealed">引用已废止的法律（{new Set(citing.map((c) => c.doc)).size} 份）</TabsTrigger>
         <TabsTrigger value="cross">法律之间的引用（找不到 {crossMissing.length}）</TabsTrigger>
+        <TabsTrigger value="versions">引用的条挪了（{versionMoved.length}）</TabsTrigger>
         <TabsTrigger value="refs">找不到目标的引用（{refFaults.length}）</TabsTrigger>
         <TabsTrigger value="structure">缺条号（{structureFaults.length}）</TabsTrigger>
         <TabsTrigger value="text">官方文本的排版与笔误（{anomalies.length}）</TabsTrigger>
@@ -86,6 +92,10 @@ export function FindingsTabs({
 
       <TabsContent value="cross" className="pt-6">
         <CrossTab items={crossMissing} summary={crossSummary} />
+      </TabsContent>
+
+      <TabsContent value="versions" className="pt-6">
+        <VersionsTab items={versionMoved} summary={versionSummary} />
       </TabsContent>
 
       <TabsContent value="refs" className="space-y-10 pt-6">

@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { Article, ArticleRef, CorpusDoc, DocJson, TreeNode } from "@/lib/types"
-import { ArticleText, describeCross, describeTarget } from "@/components/article-text"
+import { ArticleText, VERSION_BAD, describeCross, describeTarget, describeVersion } from "@/components/article-text"
 import { Input } from "@/components/ui/input"
 import { Seal } from "@/components/seal"
 import { cn2int, flkDetail, int2cn, leanFile } from "@/lib/site"
@@ -69,7 +70,11 @@ const THEOREM_TEXT: [RegExp, string][] = [
   [/_unresolved$/, "每处引用都找得到目标"],
   [/^faults_none$/, "标红的引用确实找不到目标"],
   [/_missing_none$/, "标红的法律间引用在被引法律现行文本里确实找不到"],
+  [/^then_.*_found$/, "被引法律修订过的，引用目标在当时的版本里找得到"],
   [/_found$/, "引用其他法律的条款在现行文本里找得到"],
+  [/_same$/, "当时引的那一条，现行文本一字未改"],
+  [/_moved_/, "当时引的那一条，原文一字不差挪到了别的条"],
+  [/_changed$/, "当时引的那一条，现行文本内容不同"],
   [/_quoted$/, "引用文字都出自原文"],
 ]
 
@@ -245,7 +250,10 @@ export function LawBrowser() {
                       mark={searchHits ? findMark(a, query.trim()) : null}
                       onRef={(r) => {
                         if (r.external) {
-                          if (r.x?.status === "ok" && r.x.doc) go(r.x.doc, r.x.key)
+                          const v = r.v
+                          if (v?.to && r.x?.doc) go(r.x.doc, v.to) // 原文现在在别的条
+                          else if (v?.status === "replaced" && v.old) go(v.old.doc, r.x?.key) // 只有当时的版本里有
+                          else if (r.x?.status === "ok" && r.x.doc) go(r.x.doc, r.x.key)
                           return
                         }
                         const k = targetKey(r)
@@ -336,7 +344,14 @@ export function LawBrowser() {
 
 /** 文件的出处、时效和 Lean 里证明了什么 */
 function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
-  const thm = theoremGroups([...doc.lean.theorems, ...(doc.lean.cross?.theorems ?? [])])
+  const thm = theoremGroups([
+    ...doc.lean.theorems,
+    ...(doc.lean.cross?.theorems ?? []),
+    ...(doc.lean.versions?.theorems ?? []),
+  ])
+  const vs = doc.articles.flatMap((a) => a.refs.filter((r) => r.v && r.x?.status === "ok").map((r) => r.v!))
+  const vCount = (k: string) => vs.filter((v) => v.status === k).length
+  const vCompared = vs.filter((v) => v.old).length
   const file = doc.lean.file ?? (doc.lean.dir ? doc.lean.dir.replace(/\/Text$/, "") : null)
   const eff = doc.effective ? `${doc.effective} 施行` : "数据库未标注施行日期"
   const xs = doc.articles.flatMap((a) => a.refs.filter((r) => r.x).map((r) => r.x!))
@@ -363,6 +378,16 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
           </a>
         )}
       </p>
+      {doc.current !== undefined && (
+        <p className="text-[0.9375rem] text-zhu-2">
+          这是数据库里标为“已修改”的旧版本，只用来对照：引用它的文件公布时，施行的是这一版。
+          {doc.current && (
+            <Link href={`/explore?doc=${doc.current}`} className="ml-1 text-ink underline underline-offset-4">
+              看现行版本
+            </Link>
+          )}
+        </p>
+      )}
       {thm.length > 0 ? (
         <div className="flex items-start gap-3">
           <Seal size={36} className="mt-0.5" />
@@ -405,6 +430,16 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
               。
             </>
           )}
+        </p>
+      )}
+      {vCompared > 0 && (
+        <p className="text-[0.9375rem] text-ink-2">
+          其中被引法律后来修订过、对照了本文件公布时施行的版本的 {vCompared} 处：{vCount("same")} 处原文没变
+          {vCount("moved") > 0 && <span className="text-zhu-2">，{vCount("moved")} 处原文一字不差挪到了别的条</span>}
+          {vCount("moved_revised") > 0 && <span className="text-zhu-2">，{vCount("moved_revised")} 处改写后挪了</span>}
+          {vCount("replaced") > 0 && <span className="text-zhu-2">，{vCount("replaced")} 处同一个条号已是别的内容</span>}
+          {vCount("revised") + vCount("cosmetic") > 0 && `，${vCount("revised") + vCount("cosmetic")} 处同一条改过`}
+          。红色虚线标出的就是已经指向别的内容的引用。
         </p>
       )}
       {cited.length > 0 && (
@@ -450,10 +485,31 @@ function CrossList({ refs, onGo }: { refs: ArticleRef[]; onGo: (id: string, key?
               ) : (
                 <span className={x?.status === "missing" ? "text-zhu-2" : "text-ink-3"}>{describeCross(r)}</span>
               )}
-              {x?.newer && (x.status === "ok" || x.status === "missing") && (
+              {x?.newer && (x.status === "ok" || x.status === "missing") && !r.v && (
                 <span className="block text-xs text-ink-3">
                   被引法律的现行版本 {x.effective} 才施行，晚于本文件公布
                   {x.status === "ok" ? "，同一个条号说的可能已是别的内容" : ""}
+                </span>
+              )}
+              {r.v && (
+                <span
+                  className={cn("block text-xs", VERSION_BAD.includes(r.v.status) ? "text-zhu-2" : "text-ink-3")}
+                >
+                  被引法律的现行版本 {x?.effective} 才施行。{describeVersion(r)}。
+                  {r.v.old && (
+                    <button
+                      type="button"
+                      className="ml-1 underline underline-offset-2"
+                      onClick={() => onGo(r.v!.old!.doc, x?.key)}
+                    >
+                      看当时的版本
+                    </button>
+                  )}
+                  {r.v.to && x?.doc && (
+                    <button type="button" className="ml-2 underline underline-offset-2" onClick={() => onGo(x.doc!, r.v!.to!)}>
+                      看现在的{keyLabel(r.v.to)}
+                    </button>
+                  )}
                 </span>
               )}
             </li>

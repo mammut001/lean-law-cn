@@ -20,6 +20,7 @@ export type CrossMissing = {
   target: Target
   citedShape: number[] | null
   citedMax: number
+  v: { status: string; old: { doc: string; published: string } | null; to: string | null; ratio: number } | null
 }
 
 export type CrossSummary = {
@@ -108,6 +109,19 @@ export function CrossTab({ items, summary: s }: { items: CrossMissing[]; summary
                       《{m.cited}》
                     </Link>
                     {describeT(m.target)}：{why(m)}。
+                    {m.v?.old && (m.v.status === "moved" || m.v.status === "moved_revised") && m.v.to && (
+                      <span className="block">
+                        对照本文件公布时施行的版本（{m.v.old.published} 公布）：当时的这一条
+                        {m.v.status === "moved" ? "，原文现在一字不差在" : "，改写后最像现在的"}
+                        <Link
+                          href={`/explore?doc=${m.citedId}&a=${m.v.to}`}
+                          className="text-ink underline decoration-ink-3 underline-offset-4"
+                        >
+                          第{int2cn(Number(m.v.to.split("-")[0]))}条
+                        </Link>
+                        {m.v.status === "moved" ? "（Lean 证明）" : "（程序估计）"}。
+                      </span>
+                    )}
                     <span className={m.newer ? "block text-ink-3" : "block text-zhu-2"}>
                       {m.newer
                         ? `被引法律的现行版本 ${m.citedEffective} 才施行，晚于引用方公布`
