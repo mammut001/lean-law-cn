@@ -495,7 +495,9 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
       )}
       {doc.articles.length > 0 && !doc.checked && (
         <p className="text-[0.9375rem] text-ink-3">
-          这是修正、修改或者授权、批准一类的文件，条文里的“第X条”说的是被修改的法律，所以不检查引用。
+          {doc.current !== undefined
+            ? "旧版本只用来对照，不单独检查它的内部引用。"
+            : "这是修正、修改或者授权、批准一类的文件，条文里的“第X条”说的是被修改的法律，所以不检查引用。"}
         </p>
       )}
       {xs.length > 0 && (

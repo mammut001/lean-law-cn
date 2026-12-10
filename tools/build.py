@@ -1008,7 +1008,7 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
     loc_lean = lambda loc: f".para {art_id(loc[1], loc[2])} {loc[3]}" if loc[0] == "para" else f".preamble {loc[1]}"
     ns = lambda e: cited_ns(e)[0]                   # 民法典、劳动合同法的 doc 在它们自己的模块里
     mod = lambda e: cited_ns(e)[1]
-    rows, ok_items, miss_items, imports = [], [], [], set()
+    rows, ok_items, miss_items = [], [], []
     stats = Counter({k: 0 for k in [*HIER_STATUS, "full", "stale", "stale_changed", "unnamed"]})
     web = defaultdict(list)
     for b in bases:
@@ -1017,13 +1017,12 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
         for m in b.mentions:
             stats[m.status] += 1
             pre, post = b.text[:m.start], b.text[m.start + len(m.name):]
-            item = (f"{{ lower := {ns(b.doc)}.doc, loc := {loc_lean(b.loc)},\n      pre := {lstr(pre)}, "
+            body = (f"loc := {loc_lean(b.loc)},\n      pre := {lstr(pre)}, "
                     f"name := {lstr(m.name)},\n      post := {lstr(post)}")
-            imports.add(mod(b.doc))
             stale = changed = compared = 0
             if m.upper is not None:
-                imports.add(mod(m.upper))
-                ok_items.append(item + f",\n      upper := {ns(m.upper)}.doc }}")
+                ok_items.append((f"{{ lower := {ns(b.doc)}.doc, {body},\n      upper := {ns(m.upper)}.doc }}",
+                                 {mod(b.doc), mod(m.upper)}))
                 stats["full"] += m.full
                 stale = m.upper.published > b.doc.published and m.upper.group != "宪法"
                 c = vs.get((b.doc.bbbs, m.upper.bbbs), Counter())
@@ -1031,7 +1030,7 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
                 stats["stale"] += stale
                 stats["stale_changed"] += bool(stale and changed)
             else:
-                miss_items.append((m.status, item + " }"))
+                miss_items.append((m.status, (f"{{ doc := {ns(b.doc)}.doc, {body} }}", {mod(b.doc)})))
             web[b.doc.bbbs].append({"name": m.name, "status": m.status, "doc": m.upper.bbbs if m.upper else None,
                                     "title": m.upper.title if m.upper else m.law,
                                     "group": m.upper.group if m.upper else None,
@@ -1043,17 +1042,58 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
                          HIER_STATUS[m.status], "是" if stale else "", compared, changed])
     stats["detentions"] = len(detains)
     stats["detentions_own"] = sum(not x.law_nearby for x in detains)
-    for x in detains:
-        imports.add(mod(x.doc))
     rep = [i for s_, i in miss_items if s_ == "repealed"]
     unk = [i for s_, i in miss_items if s_ != "repealed"]
-    det_items = [f"{{ doc := {ns(x.doc)}.doc, loc := .para {art_id(*x.article)} {x.para},\n      "
-                 f"pre := {lstr(x.text[:x.text.find(x.match)])}, name := {lstr(x.match)},\n      "
-                 f"post := {lstr(x.text[x.text.find(x.match) + len(x.match):])} }}" for x in detains]
+    det_items = [(f"{{ doc := {ns(x.doc)}.doc, loc := .para {art_id(*x.article)} {x.para},\n      "
+                  f"pre := {lstr(x.text[:x.text.find(x.match)])}, name := {lstr(x.match)},\n      "
+                  f"post := {lstr(x.text[x.text.find(x.match) + len(x.match):])} }}", {mod(x.doc)}) for x in detains]
     own = [i for x, i in zip(detains, det_items) if not x.law_nearby]
-    chunk = 60
+    # 一个模块放不下：分成若干部分并行编译，每部分 40 处依据，各自证明；最后一个模块把各部分接起来
+    defs = [HEADER, "import LeanLawCn.Kernel\n", "namespace LeanLawCn.Hierarchy\n",
+            "/-! # 上位法和下位法：定义\n\n见 `LeanLawCn.Hierarchy`。 -/\n",
+            "/-- 位阶：数越大越高。 -/\ndef rank : String → Nat\n  | \"宪法\" => 4\n"
+            "  | \"法律\" | \"法律解释\" | \"修正案\" | \"有关法律问题和重大问题的决定（部分）\" => 3\n"
+            "  | \"行政法规\" | \"监察法规\" => 2\n  | \"司法解释\" => 1\n  | _ => 0\n",
+            "/-- 在文件里的位置：某一条的某一款（从 0 数），或者序言的某一段。 -/\ninductive Loc where\n"
+            "  | para (a : ArtId) (p : Nat)\n  | preamble (i : Nat)\n",
+            "/-- 那一款（不含项）或者序言那一段的原文。 -/\ndef textAt (d : Doc) : Loc → Option String\n"
+            "  | .para a p => (findArticle d.articles a).bind fun x => (nth? x.paras p).map fun q => String.join q.pieces\n"
+            "  | .preamble i => nth? d.preamble i\n",
+            "/-- 一处写法：`doc` 在 `loc` 那一款写着 `pre ++ name ++ post`。 -/\nstructure Quote where\n"
+            "  doc : Doc\n  loc : Loc\n  pre : String\n  name : String\n  post : String\n",
+            "def Quote.ok (q : Quote) : Bool := textAt q.doc q.loc == some (q.pre ++ q.name ++ q.post)\n",
+            "/-- 一处认出了的制定依据：`lower` 在 `loc` 写着 `pre ++ name ++ post`，`name` 指的是 `upper`。 -/\n"
+            "structure Basis where\n  lower : Doc\n  loc : Loc\n  pre : String\n  name : String\n  post : String\n  upper : Doc\n",
+            "def Basis.quoted (b : Basis) : Bool := textAt b.lower b.loc == some (b.pre ++ b.name ++ b.post)\n",
+            "/-- 用书名号写了上位文件的完整标题。 -/\ndef Basis.fullTitle (b : Basis) : Bool := b.name == \"《\" ++ b.upper.title ++ \"》\"\n",
+            "def Basis.higher (b : Basis) : Bool := rank b.lower.category < rank b.upper.category\n",
+            "def Basis.same (b : Basis) : Bool := rank b.lower.category == rank b.upper.category\n",
+            "/-- 上位文件的现行版本比本文件晚公布（宪法除外）。 -/\n"
+            "def Basis.stale (b : Basis) : Bool := b.upper.category != \"宪法\" && decide (b.lower.published < b.upper.published)\n",
+            "end LeanLawCn.Hierarchy\n"]
+    write(ROOT / "LeanLawCn" / "Hierarchy" / "Defs.lean", "\n".join(defs))
+    for old in (ROOT / "LeanLawCn" / "Hierarchy").glob("Part*.lean"):
+        old.unlink()
+    chunk = 40
     parts = [ok_items[i:i + chunk] for i in range(0, len(ok_items), chunk)]
-    lines = [HEADER, "import LeanLawCn.Kernel", *sorted(f"import {m}" for m in imports), "",
+    part_mods, thms = [], []
+    prof = ["set_option trace.profiler true", "set_option trace.profiler.threshold 2000", ""]
+    for k, part in enumerate(parts):
+        imps = sorted(set().union(*(i for _, i in part)))
+        body = [HEADER, "import LeanLawCn.Hierarchy.Defs", *[f"import {m}" for m in imps], "", *prof,
+                f"namespace LeanLawCn.Hierarchy.Part{k}\nopen LeanLawCn.Hierarchy\n",
+                f"/-- 第 {k + 1} 组制定依据（{len(part)} 处）。 -/\ndef bases : List Basis :=\n  {lean_list([t for t, _ in part])}\n",
+                "/-- 每一处依据的写法都出自本文件那一款原文。 -/\ntheorem quoted : bases.all Basis.quoted = true := by decide +kernel\n",
+                "/-- 依据的位阶都不低于本文件。 -/\ntheorem not_lower : bases.all (fun b => b.higher || b.same) = true := by decide +kernel\n"
+                if stats["lower"] == 0 else "",
+                f"end LeanLawCn.Hierarchy.Part{k}\n"]
+        write(ROOT / "LeanLawCn" / "Hierarchy" / f"Part{k}.lean", "\n".join(body))
+        part_mods.append(f"LeanLawCn.Hierarchy.Part{k}")
+        thms += [f"Part{k}.quoted"] + ([f"Part{k}.not_lower"] if stats["lower"] == 0 else [])
+    miss_imps = sorted(set().union(set(), *(i for _, (_, i) in miss_items), *(i for _, i in det_items)))
+    n_ok = len(ok_items)
+    lines = [HEADER, "import LeanLawCn.Hierarchy.Defs", *[f"import {m}" for m in part_mods],
+             *[f"import {m}" for m in miss_imps], "", *prof,
              "namespace LeanLawCn.Hierarchy\n",
              f"/-! # 上位法和下位法\n\n按《立法法》，宪法 > 法律 > 行政法规（监察法规）；司法解释是对法律的解释。这里检查能机械检查的部分：\n\n"
              f"1. 制定依据。{stats['documents']} 份文件写了“根据……制定本……”，认出 {sum(stats[k] for k in HIER_STATUS)} 处依据："
@@ -1063,58 +1103,27 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
              "本文件引用上位法的条在上位法现行版本里已经挪了或者改了。\n"
              f"3. 设定权：行政法规、监察法规里写明拘留天数的 {stats['detentions']} 处，{stats['detentions_own']} 处同一句里拘留之前"
              "没有提到哪部法律（《行政处罚法》第十条：限制人身自由的行政处罚只能由法律设定），要人判断。\n\n"
-             "依据废止、不在数据库里，是按国家法律法规数据库的目录认定的；Lean 里证明的是：每一处依据的写法确实出自本文件"
-             "那一款原文，认出的上位文件、位阶比较和公布日期比较都如下面的定理所说。 -/\n",
-             "/-- 位阶：数越大越高。 -/\ndef rank : String → Nat\n  | \"宪法\" => 4\n"
-             "  | \"法律\" | \"法律解释\" | \"修正案\" | \"有关法律问题和重大问题的决定（部分）\" => 3\n"
-             "  | \"行政法规\" | \"监察法规\" => 2\n  | \"司法解释\" => 1\n  | _ => 0\n",
-             "/-- 在文件里的位置：某一条的某一款（从 0 数），或者序言的某一段。 -/\ninductive Loc where\n"
-             "  | para (a : ArtId) (p : Nat)\n  | preamble (i : Nat)\n",
-             "/-- 那一款（不含项）或者序言那一段的原文。 -/\ndef textAt (d : Doc) : Loc → Option String\n"
-             "  | .para a p => (findArticle d.articles a).bind fun x => (nth? x.paras p).map fun q => String.join q.pieces\n"
-             "  | .preamble i => nth? d.preamble i\n",
-             "/-- 一处写法：`doc` 在 `loc` 那一款写着 `pre ++ name ++ post`。 -/\nstructure Quote where\n"
-             "  doc : Doc\n  loc : Loc\n  pre : String\n  name : String\n  post : String\n",
-             "def Quote.ok (q : Quote) : Bool := textAt q.doc q.loc == some (q.pre ++ q.name ++ q.post)\n",
-             "/-- 一处认出了的制定依据：`lower` 在 `loc` 写着 `pre ++ name ++ post`，`name` 指的是 `upper`。 -/\n"
-             "structure Basis where\n  lower : Doc\n  loc : Loc\n  pre : String\n  name : String\n  post : String\n  upper : Doc\n",
-             "def Basis.quoted (b : Basis) : Bool := textAt b.lower b.loc == some (b.pre ++ b.name ++ b.post)\n",
-             "/-- 用书名号写了上位文件的完整标题。 -/\ndef Basis.fullTitle (b : Basis) : Bool := b.name == \"《\" ++ b.upper.title ++ \"》\"\n",
-             "def Basis.higher (b : Basis) : Bool := rank b.lower.category < rank b.upper.category\n",
-             "def Basis.same (b : Basis) : Bool := rank b.lower.category == rank b.upper.category\n",
-             "/-- 上位文件的现行版本比本文件晚公布（宪法除外）。 -/\n"
-             "def Basis.stale (b : Basis) : Bool := b.upper.category != \"宪法\" && decide (b.lower.published < b.upper.published)\n"]
-    for k, part in enumerate(parts):
-        lines.append(f"def bases{k} : List Basis :=\n  {lean_list(part)}\n")
-    allb = " ++ ".join(f"bases{k}" for k in range(len(parts))) or "[]"
-    lines.append(f"/-- 认出了的制定依据，一共 {len(ok_items)} 处。 -/\ndef bases : List Basis := {allb}\n")
-    lines.append(f"/-- 依据已经整部废止（按数据库目录）。 -/\ndef repealedBases : List Quote :=\n  {lean_list(rep)}\n")
-    lines.append(f"/-- 依据不在数据库里。 -/\ndef unknownBases : List Quote :=\n  {lean_list(unk)}\n")
-    lines.append(f"/-- 行政法规、监察法规里写明拘留天数的地方。 -/\ndef detentions : List Quote :=\n  {lean_list(det_items)}\n")
-    lines.append(f"/-- 其中同一句里拘留之前没有提到法律的。 -/\ndef detentionsOwn : List Quote :=\n  {lean_list(own)}\n")
-    thms = []
-    for k in range(len(parts)):
-        lines.append(f"/-- 第 {k + 1} 组依据的写法都出自原文。 -/\ntheorem quoted{k} : bases{k}.all Basis.quoted = true := by decide +kernel\n")
-        thms.append(f"quoted{k}")
-    n_ok = len(ok_items)
-    lines += [
-        f"/-- 依据的位阶都不低于本文件：{stats['higher']} 处更高，{stats['same']} 处相同。 -/\n"
-        f"theorem not_lower : bases.all (fun b => b.higher || b.same) = true := by decide +kernel\n"
-        if stats["lower"] == 0 else
-        f"/-- 位阶比本文件低的依据有 {stats['lower']} 处。 -/\n"
-        f"theorem lower_count : (bases.filter (fun b => !(b.higher || b.same))).length = {stats['lower']} := by decide +kernel\n",
-        f"theorem higher_count : (bases.filter Basis.higher).length = {stats['higher']} := by decide +kernel\n",
-        f"/-- {n_ok} 处里 {stats['full']} 处用书名号写了完整标题，其余是简称、“宪法”这样的写法。 -/\n"
-        f"theorem full_titles : (bases.filter Basis.fullTitle).length = {stats['full']} := by decide +kernel\n",
-        f"/-- 上位文件的现行版本比本文件晚公布的依据（宪法除外）。 -/\n"
-        f"theorem stale_count : (bases.filter Basis.stale).length = {stats['stale']} := by decide +kernel\n",
-        "/-- 废止的、不在数据库里的依据，写法也都出自原文。 -/\n"
-        "theorem missing_quoted : (repealedBases ++ unknownBases).all Quote.ok = true := by decide +kernel\n",
-        f"theorem repealed_count : repealedBases.length = {len(rep)} := by decide\n",
-        "/-- 拘留的写法都出自原文。 -/\ntheorem detentions_quoted : detentions.all Quote.ok = true := by decide +kernel\n",
-        "end LeanLawCn.Hierarchy\n"]
-    thms += ["not_lower" if stats["lower"] == 0 else "lower_count", "higher_count", "full_titles", "stale_count",
-             "missing_quoted", "repealed_count", "detentions_quoted"]
+             "依据废止、不在数据库里，是按国家法律法规数据库的目录认定的。认出了的依据分成 "
+             f"{len(parts)} 组（`Part0` 至 `Part{len(parts) - 1}`），每组证明写法出自原文（`quoted`）、位阶不低于本文件（`not_lower`）。 -/\n",
+             f"/-- 认出了的制定依据，一共 {n_ok} 处。 -/\ndef bases : List Basis :=\n  "
+             + " ++\n  ".join(f"Part{k}.bases" for k in range(len(parts))) + "\n",
+             f"/-- 依据已经整部废止（按数据库目录）。 -/\ndef repealedBases : List Quote :=\n  {lean_list([t for st, (t, _) in miss_items if st == 'repealed'])}\n",
+             f"/-- 依据不在数据库里。 -/\ndef unknownBases : List Quote :=\n  {lean_list([t for st, (t, _) in miss_items if st != 'repealed'])}\n",
+             f"/-- 行政法规、监察法规里写明拘留天数的地方。 -/\ndef detentions : List Quote :=\n  {lean_list([t for t, _ in det_items])}\n",
+             f"/-- 其中同一句里拘留之前没有提到法律的。 -/\ndef detentionsOwn : List Quote :=\n  "
+             f"{lean_list([t for (t, _), x in zip(det_items, detains) if not x.law_nearby])}\n",
+             f"theorem count : bases.length = {n_ok} := by decide +kernel\n",
+             f"theorem higher_count : (bases.filter Basis.higher).length = {stats['higher']} := by decide +kernel\n",
+             f"/-- {n_ok} 处里 {stats['full']} 处用书名号写了完整标题，其余是简称、“宪法”这样的写法。 -/\n"
+             f"theorem full_titles : (bases.filter Basis.fullTitle).length = {stats['full']} := by decide +kernel\n",
+             "/-- 上位文件的现行版本比本文件晚公布的依据（宪法除外）。 -/\n"
+             f"theorem stale_count : (bases.filter Basis.stale).length = {stats['stale']} := by decide +kernel\n",
+             "/-- 废止的、不在数据库里的依据，写法也都出自原文。 -/\n"
+             "theorem missing_quoted : (repealedBases ++ unknownBases).all Quote.ok = true := by decide +kernel\n",
+             f"theorem repealed_count : repealedBases.length = {stats['repealed']} := by decide\n",
+             "/-- 拘留的写法都出自原文。 -/\ntheorem detentions_quoted : detentions.all Quote.ok = true := by decide +kernel\n",
+             "end LeanLawCn.Hierarchy\n"]
+    thms += ["count", "higher_count", "full_titles", "stale_count", "missing_quoted", "repealed_count", "detentions_quoted"]
     write(ROOT / "LeanLawCn" / "Hierarchy.lean", "\n".join(lines))
     THEOREMS.extend(f"LeanLawCn.Hierarchy.{t}" for t in thms)
     with open(ROOT / "results" / "hierarchy.csv", "w", newline="", encoding="utf-8") as f:
