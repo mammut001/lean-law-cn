@@ -1,4 +1,4 @@
-name = "lean-law-cn"
+name = "lean_law_cn"
 version = "0.1.0"
 defaultTargets = ["LeanLawCn", "Audit"]
 
