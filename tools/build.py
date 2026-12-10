@@ -38,12 +38,14 @@ from cnlaw.official import load as load_official  # noqa: E402
 from cnlaw.parse import Article  # noqa: E402
 from cnlaw.repealed import citation_re, scan, date_repeals, short_name  # noqa: E402
 from cnlaw.flk_corpus import load_docs, Entry  # noqa: E402
+from export_web import export_web, law_json  # noqa: E402
 from cnlaw.refs import Ref, as_dict, art_id, set_known_laws  # noqa: E402
 from cnlaw.parse import NUM  # noqa: E402
 import re  # noqa: E402
 
 HEADER = "-- 本文件由 tools/build.py 生成，请勿手改。\n"
 THEOREMS: list[str] = []   # 生成的全部定理，供 Audit.lean 使用
+WEB: dict = {}             # 网站（web/）要用的明细，由 tools/export_web.py 写出
 
 # 手写模块里的定理（Audit.lean 也要列出）
 HANDWRITTEN = [
@@ -300,16 +302,25 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
     # 修正案、修改决定、授权和批准决定之类：引用的是当时的法律，本来就会提到后来废止的法律
     amending = {e.title for e, _ in docs if e.group == "有关法律问题和重大问题的决定" or not e.checkable}
     anomalies = []
+    per_doc = []
     for e, off in docs:
         g = groups[e.group]
         g["documents"] += 1
         segs = _scan_segments(e, off)
+        n_hits = len(hits)
         hits += scan(e.title, e.group, e.published, e.effective, segs, pattern)
+        row = {"id": e.bbbs, "title": e.title, "group": e.group, "published": e.published,
+               "effective": e.effective, "status": e.status, "articles": 0, "refs": 0, "checked": False,
+               "refFaults": 0, "structureFaults": 0, "anomalies": len(off.layout_fixes),
+               "repealedCitations": len(hits) - n_hits}
+        per_doc.append(row)
         anomalies += [(e, where, what, "") for where, what in off.layout_fixes]
         for where, t in segs:
             for m in MISSING_TIAO.finditer(t):
                 anomalies.append((e, where, "条号后漏了\"条\"字", t[max(0, m.start() - 20): m.end() + 20]))
+                row["anomalies"] += 1
         d = Doc(off.books[0])
+        row["articles"] = len(d.articles)
         if not d.articles:
             g["without_articles"] += 1
             continue
@@ -320,13 +331,22 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
         rs = d.refs()
         g["checked_documents"] += 1
         g["internal_references"] += sum(r.kind != "external" for r in rs)
+        row["checked"] = True
+        row["refs"] = sum(r.kind != "external" for r in rs)
         for r in rs:
             if r.kind != "external" and not d.check(r):
                 ref_faults.append((e, r))
                 fault_docs[e.bbbs] = (e, d)
-        struct_faults += [(e, f) for f in d.structure_faults()]
+                row["refFaults"] += 1
+        sf = d.structure_faults()
+        row["structureFaults"] = len(sf)
+        if sf:
+            WEB.setdefault("struct_docs", {})[e.bbbs] = d
+        struct_faults += [(e, f) for f in sf]
         unextracted += [(e.title, x) for x in d.leftovers(rs)]
     when = date_repeals(hits)
+    WEB.update(docs=per_doc, ref_faults=ref_faults, fault_docs=fault_docs, struct_faults=struct_faults,
+               anomalies=anomalies, hits=hits, amending=amending, repeal_dates=when)
     for g in groups.values():
         stats.update(g)
 
@@ -430,6 +450,7 @@ def compare_catalogues(entries: list[Entry], repealed_laws: list[dict], src: Pat
             tally[(tag, c.level)] += 1
             rows.append([tag, c.level, c.name, "", "", c.publish])
     rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    WEB["lrb"] = {e.bbbs: next((r[0] for r in rows if r[2] == e.title), "") for e in cur.values()}
     with open(ROOT / "results" / "lawrefbook_vs_official_catalogue.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["对照结果", "类别", "标题", "数据库版本公布日期", "数据库时效性", "语料版本公布日期"])
@@ -504,6 +525,13 @@ def main() -> None:
     }
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    version = lambda m: {k: m[k] for k in ("title", "published", "effective", "status", "detail_url", "sha256")}
+    export_web(ROOT, WEB, summary,
+               law_json("民法典", version(cc_meta), [(idx, b.subtitle, mod, b.articles) for idx, mod, b in cc.books],
+                        cc.refs(), "LeanLawCn.CivilCode"),
+               law_json("劳动合同法", version(lab_meta), [(0, "", "AllArticles", labor.articles)], labor.refs(),
+                        "LeanLawCn.LaborContractLaw"),
+               [r for r in corpus_meta["repealed"] if r["group"] == "法律"], rows)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

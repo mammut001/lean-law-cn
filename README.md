@@ -17,6 +17,9 @@
 4. **两个可计算条文**：《劳动合同法》第四十七条（经济补偿）和《民法典》第一千一百二十七条（法定继承顺序），
    给出定义和证明过的性质，并用定理把模型和条文原文绑在一起。
 
+交互网站在 [`web/`](web/)：民法典引用弧线图、全语料方块图、废止法律时间线、经济补偿计算器、法定继承顺序、
+条文浏览器和全部发现。用 Next.js 和 shadcn/ui 做成，部署到 Vercel 时把 Root Directory 设为 `web`。
+
 > **English summary.** Chinese law in Lean 4, built from the official Word files of the National Database of Laws and
 > Regulations (flk.npc.gov.cn, downloaded 2026-12-10). The full Civil Code (1,260 articles) and the Labor Contract Law
 > (98 articles) are encoded as Lean values; every internal cross-reference (152 + 38) is kernel-checked both to resolve
@@ -170,6 +173,7 @@ Audit.lean                        生成：打印每一条定理用到的公理
 sources/flk/                      民法典、劳动合同法的官方 docx 和 manifest.json；全语料清单 corpus.json
 tools/                            Python：下载、解析官方 docx、引用抽取、扫描、生成 Lean
 results/                          检查结果（CSV / JSON）
+web/                              交互网站（Next.js + shadcn/ui），数据由 tools/export_web.py 生成
 ```
 
 ### 可计算条文里证明了什么
@@ -202,6 +206,7 @@ python3 -I tools/unzip_laws.py LawRefBook/laws.zip data/laws        # 处理压�
 python3 -I tools/build.py --flk data/flk --lawrefbook data/laws
 ```
 
+生成时同时写出网站用的 JSON（`web/src/data/`、`web/public/data/`）。
 民法典、劳动合同法的官方文件放在仓库里（`sources/flk/`）；全语料的 docx 体积较大，不进仓库，
 清单 `sources/flk/corpus.json` 记着每份的编号、版本、日期和 SHA-256，生成器读入前逐份校验。
 少数文件是旧的 .doc 格式，需要 LibreOffice（`soffice`）转换。

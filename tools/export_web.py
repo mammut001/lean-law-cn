@@ -1,0 +1,212 @@
+"""把检查结果导出成网站（web/）用的 JSON。由 tools/build.py 在生成 Lean 之后调用。
+
+小文件放 web/src/data/（构建时打包进页面），条文全文和全语料清单放 web/public/data/（页面按需加载）。
+所有文件都是生成的，请勿手改。
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from cnlaw.parse import HEAD_KIND_RE, cn2int, Article
+from cnlaw.refs import Ref, as_dict
+
+DIGITS = "零一二三四五六七八九"
+
+
+def int2cn(n: int) -> str:
+    """1127 -> 一千一百二十七；10 -> 十；1063 -> 一千零六十三。"""
+    if n == 0:
+        return "零"
+    units = [(1000, "千"), (100, "百"), (10, "十"), (1, "")]
+    out, zero = "", False
+    for v, u in units:
+        d = n // v % 10
+        if d:
+            if zero and out:
+                out += "零"
+            out += ("" if (v == 10 and d == 1 and not out) else DIGITS[d]) + u
+            zero = False
+        elif out:
+            zero = True
+    return out
+
+
+def label(a: Article) -> str:
+    return f"第{int2cn(a.num)}条" + (f"之{int2cn(a.suffix)}" if a.suffix else "")
+
+
+def _dump(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def _units(a: Article) -> tuple[int | None, int | None]:
+    ch = sec = None
+    for h in a.path:
+        m = HEAD_KIND_RE.match(h)
+        if m and m.group(2) == "章":
+            ch = cn2int(m.group(1))
+        elif m and m.group(2) == "节":
+            sec = cn2int(m.group(1))
+    return ch, sec
+
+
+def law_json(title: str, version: dict, books: list[tuple[int, str, str, list[Article]]], refs: list[Ref],
+             lean_ns: str) -> dict:
+    """books: [(编号, 编标题, Lean 模块, 条文)]；不分编的法律只有一份，编号 0、标题空。"""
+    arts = [(idx, btitle, mod, a) for idx, btitle, mod, arts_ in books for a in arts_]
+    where = {(a.num, a.suffix): (idx, *_units(a)) for idx, _, _, a in arts}
+
+    def span(t) -> list[int] | None:
+        k = t["kind"]
+        if k in ("article", "para", "item", "itemOfArticle"):
+            return [t["a"], t["a"]]
+        if k == "articleRange":
+            return [t["a"], t["b"]]
+        sel = [n for (n, s), (b, c, x) in where.items()
+               if (k == "book" and b == t["a"]) or (k == "chapter" and b == t["a"] and c == t["p"])
+               or (k == "section" and b == t["a"] and c == t["p"] and x == t["b"])]
+        return [min(sel), max(sel)] if sel else None
+
+    by_art = defaultdict(list)
+    for r in refs:
+        by_art[(r.from_article, r.from_suffix)].append(r)
+    out_arts, tree = [], []
+    nodes: dict[tuple, dict] = {}
+    for idx, btitle, mod, a in arts:
+        path = ([btitle] if btitle else []) + list(a.path)
+        parent = tree
+        for depth in range(len(path)):
+            key = tuple(path[:depth + 1])
+            if key not in nodes:
+                nodes[key] = {"title": path[depth], "range": [a.num, a.num], "children": []}
+                parent.append(nodes[key])
+            nodes[key]["range"][1] = a.num
+            parent = nodes[key]["children"]
+        rs = []
+        for r in by_art[(a.num, a.suffix)]:
+            t = as_dict(r)["target"]
+            rs.append({"p": r.from_para, "i": r.from_item, "st": r.start, "en": r.end, "text": r.text,
+                       "external": r.kind == "external", "target": t,
+                       "span": None if r.kind == "external" else span(t)})
+        out_arts.append({"n": a.num, "s": a.suffix, "label": label(a), "book": idx, "path": path,
+                         "lean": f"{lean_ns}.a{a.num}" + (f"_{a.suffix}" if a.suffix else ""), "module": mod,
+                         "paras": [{"t": p.text, "items": p.items} for p in a.paras], "refs": rs})
+    return {"title": title, "version": version, "tree": tree, "articles": out_arts}
+
+
+def graph_json(law: dict) -> dict:
+    """首页弧线图用的精简索引：每条的编号、所属编，和每处内部引用的起止条号。"""
+    books = []
+    for a in law["articles"]:
+        if not books or books[-1]["idx"] != a["book"]:
+            books.append({"idx": a["book"], "title": a["path"][0] if a["book"] else "", "lo": a["n"], "hi": a["n"]})
+        books[-1]["hi"] = a["n"]
+    edges = []
+    for a in law["articles"]:
+        for r in a["refs"]:
+            if r["external"] or not r["span"]:
+                continue
+            edges.append({"f": a["n"], "t": r["span"][0], "t2": r["span"][1], "k": r["target"]["kind"],
+                          "x": r["text"]})
+    return {"title": law["title"], "count": len(law["articles"]), "books": books,
+            "articles": [[a["n"], a["book"]] for a in law["articles"]], "edges": edges}
+
+
+def _article_brief(a: Article) -> dict:
+    return {"n": a.num, "s": a.suffix, "label": label(a), "paras": [{"t": p.text, "items": p.items} for p in a.paras]}
+
+
+def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: dict, repealed_laws: list[dict],
+               lrb_texts: list[list]) -> None:
+    pub, src = root / "web" / "public" / "data", root / "web" / "src" / "data"
+    _dump(pub / "civil-code.json", cc_law)
+    _dump(pub / "labor-contract-law.json", labor_law)
+    _dump(src / "civil-code-graph.json", graph_json(cc_law))
+    # 首页弧线图点开时要看的条文：引用的出处，以及单条或五条以内的被引范围
+    need = set()
+    for a in cc_law["articles"]:
+        for r in a["refs"]:
+            if r["external"] or not r["span"]:
+                continue
+            need.add(a["n"])
+            lo, hi = r["span"]
+            need.update(range(lo, hi + 1) if hi - lo <= 4 else (lo, hi))
+    _dump(pub / "civil-code-ref-articles.json",
+          [{k: a[k] for k in ("n", "label", "book", "path", "lean", "module", "paras", "refs")}
+           for a in cc_law["articles"] if a["n"] in need])
+    _dump(src / "labor-contract-law-graph.json", graph_json(labor_law))
+
+    # 全语料清单
+    # 只算真正的引用：不算废止条款本身，也不算修正案、修改决定和授权、批准类决定
+    cites = defaultdict(int)
+    for h in web["hits"]:
+        if not h.repeal_clause and h.doc not in web["amending"]:
+            cites[h.doc] += 1
+    docs = []
+    for d in web["docs"]:
+        docs.append({**d, "repealedCitations": cites.get(d["title"], 0), "lrb": web["lrb"].get(d["id"], "")})
+    _dump(pub / "corpus.json", docs)
+    _dump(src / "corpus-grid.json", [[d["group"], d["title"], d["published"],
+                                      int(d["refFaults"] > 0 or d["structureFaults"] > 0 or d["anomalies"] > 0),
+                                      int(d["repealedCitations"] > 0), d["id"]] for d in docs])
+
+    # 发现
+    ref_faults = []
+    for e, r in web["ref_faults"]:
+        d = web["fault_docs"][e.bbbs][1]
+        art = next(a for a in d.articles if (a.num, a.suffix) == (r.from_article, r.from_suffix))
+        ref_faults.append({"id": e.bbbs, "doc": e.title, "group": e.group, "published": e.published,
+                           "article": _article_brief(art), "p": r.from_para, "i": r.from_item,
+                           "st": r.start, "en": r.end, "text": r.text, "target": as_dict(r)["target"],
+                           "shape": d.shapes.get((r.target.a, r.target.s))})
+    struct = []
+    for e, f in web["struct_faults"]:
+        nums = [cn2int(x) if not x.isdigit() else int(x) for x in re.findall(r"第(\d+)条", f)]
+        d = web.get("struct_docs", {}).get(e.bbbs)
+        before = [_article_brief(a) for a in (d.articles if d else []) for n in nums if a.num == n - 1 and not a.suffix]
+        struct.append({"id": e.bbbs, "doc": e.title, "group": e.group, "published": e.published, "problem": f,
+                       "missing": nums, "before": before})
+    anomalies = [{"id": e.bbbs, "doc": e.title, "group": e.group, "published": e.published, "where": w,
+                  "kind": k, "context": c} for e, w, k, c in web["anomalies"]]
+    hits = [{"law": h.law, "repealedOn": h.repealed_on, "repealedBy": h.repealed_by, "doc": h.doc, "group": h.level,
+             "published": h.publish, "where": h.where, "context": h.context, "repealClause": h.repeal_clause,
+             "transitional": h.transitional, "amending": h.doc in web["amending"],
+             "afterRepeal": h.after_repeal} for h in web["hits"]]
+    repealed = [{"title": r["title"], "short": r["title"].replace("中华人民共和国", ""),
+                 "lastVersion": r["published"],
+                 "repealedOn": web["repeal_dates"].get(r["title"].replace("中华人民共和国", ""), ("", ""))[0],
+                 "repealedBy": web["repeal_dates"].get(r["title"].replace("中华人民共和国", ""), ("", ""))[1]}
+                for r in repealed_laws]
+    _dump(src / "findings.json", {"refFaults": ref_faults, "structureFaults": struct, "anomalies": anomalies})
+    _dump(src / "repealed.json", {"laws": repealed, "citations": hits})
+    _dump(src / "lawrefbook.json", {"catalogue": summary["lawrefbook_vs_official_catalogue"],
+                                    "texts": [dict(zip(["law", "article", "para", "item", "lrb", "official", "diff"], r))
+                                              for r in lrb_texts]})
+    _dump(src / "summary.json", summary)
+
+    # Lean 源码片段（网站上原样展示）：手写的两个可计算模块，以及第一千一百二十五条从文本到定理的样子
+    lean = {}
+    for name in ("Severance", "Succession"):
+        lean[name] = (root / "LeanLawCn" / "Computable" / f"{name}.lean").read_text(encoding="utf-8")
+    text6 = (root / "LeanLawCn" / "CivilCode" / "Text" / "Book6Succession.lean").read_text(encoding="utf-8")
+    m = re.search(r"/-- 第1125条 -/\n(?:.+\n)+?(?=\n)", text6)
+    lean["a1125"] = m.group(0).rstrip() if m else ""
+    refs = (root / "LeanLawCn" / "CivilCode" / "Refs.lean").read_text(encoding="utf-8")
+    lean["refs1125"] = "\n".join(l.strip().lstrip("[").rstrip(",]") for l in refs.splitlines()
+                                 if "fromArticle := 1125," in l)
+    lean["theorems6"] = "\n".join(l for l in refs.splitlines()
+                                  if l.startswith("theorem refsBook6Succession"))
+    briefs = {}
+    for law, keys in ((labor_law, (47,)), (cc_law, (1125, 1127, 1129))):
+        for a in law["articles"]:
+            if a["n"] in keys and not a["s"]:
+                briefs[f"{law['title']}{a['n']}"] = {k: a[k] for k in ("n", "label", "paras", "refs", "lean")}
+    lean["articles"] = briefs
+    lean["Kernel"] = (root / "LeanLawCn" / "Kernel.lean").read_text(encoding="utf-8")
+    audit = (root / "Audit.lean").read_text(encoding="utf-8")
+    lean["theorems"] = [l.split()[-1] for l in audit.splitlines() if l.startswith("#print axioms ")]
+    _dump(src / "lean-sources.json", lean)
