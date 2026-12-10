@@ -1,0 +1,32 @@
+{
+  "source": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
+  "civil_code": {
+    "articles": 1260,
+    "paragraphs": 1752,
+    "items": 374,
+    "references": 152,
+    "internal_references": 152,
+    "by_target": {
+      "para": 61,
+      "book": 7,
+      "section": 6,
+      "item": 13,
+      "article": 49,
+      "chapter": 2,
+      "itemOfArticle": 12,
+      "articleRange": 2
+    },
+    "unresolved": 0,
+    "unextracted": 0
+  },
+  "corpus": {
+    "documents": 937,
+    "articles": 46649,
+    "internal_references": 7405,
+    "reference_faults": 2,
+    "structure_faults": 2,
+    "unextracted": 97,
+    "repealed_law_citations": 21,
+    "repealed_law_citing_documents": 17
+  }
+}

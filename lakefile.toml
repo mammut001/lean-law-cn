@@ -1,0 +1,10 @@
+name = "lean-law-cn"
+version = "0.1.0"
+defaultTargets = ["LeanLawCn", "Audit"]
+
+[[lean_lib]]
+name = "LeanLawCn"
+
+# 打印主要定理用到的公理
+[[lean_lib]]
+name = "Audit"

@@ -1,0 +1,21 @@
+name: Lean
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 不允许 sorry / native_decide / 自定义公理
+        run: |
+          if grep -rnE '\bsorry\b|native_decide|^\s*axiom\b' LeanLawCn; then
+            echo "发现不允许的写法"; exit 1
+          fi
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: false
+          lint: false
