@@ -1,0 +1,32 @@
+-- 本文件由 tools/build.py 生成，请勿手改。
+
+import LeanLawCn.Kernel
+
+namespace LeanLawCn.Corpus.Decision.D_2c909fdd678bf17901678bf5c3a300ff
+
+/-! # 全国人民代表大会常务委员会关于增加《中华人民共和国香港特别行政区基本法》附件三所列全国性法律的决定（1998）
+
+有关法律问题和重大问题的决定。全国人民代表大会常务委员会， 公布，1998-11-04 施行；（数据库不标时效性）。
+
+文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `2c909fdd678bf17901678bf5c3a300ff` 的官方 docx，SHA-256 `2c068e7620a75a95329085918dbf6c1d6c8c1dbd46c62e79502ef29b14cfdc48`。
+
+全文不分条，放在 `preamble` 里。 -/
+
+/-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/
+def preamble : List String :=
+  ["《中华人民共和国香港特别行政区基本法》",
+   "附件三所列全国性法律的决定",
+   "（1998年11月4日通过）",
+   "第九届全国人民代表大会常务委员会第五次会议决定：在《中华人民共和国香港特别行政区基本法》附件三中增加全国性法律《中华人民共和国专属经济区和大陆架法》。"]
+
+/-- 附件。 -/
+def appendix : List String :=
+  []
+
+/-- 这份文件。 -/
+def doc : Doc :=
+  { title := "全国人民代表大会常务委员会关于增加《中华人民共和国香港特别行政区基本法》附件三所列全国性法律的决定（1998）", category := "有关法律问题和重大问题的决定（部分）",
+    published := "", effective := "1998-11-04", status := "（数据库不标时效性）",
+    preamble := preamble, articles := [], appendix := appendix }
+
+end LeanLawCn.Corpus.Decision.D_2c909fdd678bf17901678bf5c3a300ff

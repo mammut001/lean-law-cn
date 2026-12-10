@@ -1,0 +1,29 @@
+-- 本文件由 tools/build.py 生成，请勿手改。
+
+import LeanLawCn.Kernel
+
+namespace LeanLawCn.Corpus.Decision.D_ff808081774c72b301777121dcf21e38
+
+/-! # 全国人民代表大会常务委员会关于《中华人民共和国香港特别行政区基本法》英文本的决定
+
+有关法律问题和重大问题的决定。全国人民代表大会常务委员会， 公布，1990-06-28 施行；（数据库不标时效性）。
+
+文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `ff808081774c72b301777121dcf21e38` 的官方 docx，SHA-256 `d4547ec8b70078b723cc4bf7fff402a540e1740c84bd22a5c8c07a596b670429`。
+
+全文不分条，放在 `preamble` 里。 -/
+
+/-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/
+def preamble : List String :=
+  ["第七届全国人民代表大会常务委员会第十四次会议决定：全国人民代表大会法律委员会主持审定的《中华人民共和国香港特别行政区基本法》英译本为正式英文本，和中文本同样使用；英文本中的用语的含义如果有与中文本有出入的，以中文本为准。"]
+
+/-- 附件。 -/
+def appendix : List String :=
+  []
+
+/-- 这份文件。 -/
+def doc : Doc :=
+  { title := "全国人民代表大会常务委员会关于《中华人民共和国香港特别行政区基本法》英文本的决定", category := "有关法律问题和重大问题的决定（部分）",
+    published := "", effective := "1990-06-28", status := "（数据库不标时效性）",
+    preamble := preamble, articles := [], appendix := appendix }
+
+end LeanLawCn.Corpus.Decision.D_ff808081774c72b301777121dcf21e38

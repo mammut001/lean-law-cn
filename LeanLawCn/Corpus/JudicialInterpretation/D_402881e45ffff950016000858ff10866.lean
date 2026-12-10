@@ -1,0 +1,34 @@
+-- 本文件由 tools/build.py 生成，请勿手改。
+
+import LeanLawCn.Kernel
+
+namespace LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffff950016000858ff10866
+
+/-! # 最高人民法院关于当事人对人民法院撤销仲裁裁决的裁定不服申请再审人民法院是否受理问题的批复
+
+司法解释。最高人民法院，1999-02-11 公布，1999-02-16 施行；有效。
+
+文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `402881e45ffff950016000858ff10866` 的官方 docx，SHA-256 `d8f9bf425e0d4fb0f58f8cf4dc216306af8c0c3327b56f1edb1ea673e33a8be8`。
+
+全文不分条，放在 `preamble` 里。 -/
+
+/-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/
+def preamble : List String :=
+  ["法释〔1999〕6号",
+   "（1999年1月29日最高人民法院审判委员会第1042次会议通过　1999年2月11日最高人民法院公告公布　自1999年2月16日起施行）",
+   "陕西省高级人民法院：",
+   "你院陕高法〔1998〕78号《关于当事人对人民法院撤销仲裁裁决的裁定不服申请再审是否应当受理的请示》收悉。经研究，答复如下：",
+   "根据《中华人民共和国仲裁法》第九条规定的精神，当事人对人民法院撤销仲裁裁决的裁定不服申请再审的，人民法院不予受理。",
+   "此复。"]
+
+/-- 附件。 -/
+def appendix : List String :=
+  []
+
+/-- 这份文件。 -/
+def doc : Doc :=
+  { title := "最高人民法院关于当事人对人民法院撤销仲裁裁决的裁定不服申请再审人民法院是否受理问题的批复", category := "司法解释",
+    published := "1999-02-11", effective := "1999-02-16", status := "有效",
+    preamble := preamble, articles := [], appendix := appendix }
+
+end LeanLawCn.Corpus.JudicialInterpretation.D_402881e45ffff950016000858ff10866

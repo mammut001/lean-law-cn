@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from collections import defaultdict
 from pathlib import Path
 
@@ -55,8 +56,9 @@ def _units(a: Article) -> tuple[int | None, int | None]:
 
 
 def law_json(title: str, version: dict, books: list[tuple[int, str, str, list[Article]]], refs: list[Ref],
-             lean_ns: str) -> dict:
-    """books: [(编号, 编标题, Lean 模块, 条文)]；不分编的法律只有一份，编号 0、标题空。"""
+             lean_ns: str, check=None) -> dict:
+    """books: [(编号, 编标题, Lean 模块, 条文)]；不分编的法律只有一份，编号 0、标题空。
+    check(ref) 判断内部引用能否找到目标，结果记在 ok 里（不给则不记）。"""
     arts = [(idx, btitle, mod, a) for idx, btitle, mod, arts_ in books for a in arts_]
     where = {(a.num, a.suffix): (idx, *_units(a)) for idx, _, _, a in arts}
 
@@ -89,13 +91,27 @@ def law_json(title: str, version: dict, books: list[tuple[int, str, str, list[Ar
         rs = []
         for r in by_art[(a.num, a.suffix)]:
             t = as_dict(r)["target"]
-            rs.append({"p": r.from_para, "i": r.from_item, "st": r.start, "en": r.end, "text": r.text,
-                       "external": r.kind == "external", "target": t,
-                       "span": None if r.kind == "external" else span(t)})
+            x = {"p": r.from_para, "i": r.from_item, "st": r.start, "en": r.end, "text": r.text,
+                 "external": r.kind == "external", "target": t,
+                 "span": None if r.kind == "external" else span(t)}
+            if check and r.kind != "external":
+                x["ok"] = check(r)
+            rs.append(x)
         out_arts.append({"n": a.num, "s": a.suffix, "label": label(a), "book": idx, "path": path,
                          "lean": f"{lean_ns}.a{a.num}" + (f"_{a.suffix}" if a.suffix else ""), "module": mod,
                          "paras": [{"t": p.text, "items": p.items} for p in a.paras], "refs": rs})
     return {"title": title, "version": version, "tree": tree, "articles": out_arts}
+
+
+def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | None, law: dict | None = None) -> dict:
+    """条文页的一份文件：元数据、全文、引用（不检查引用的文件不列引用）和 Lean 里的名字、定理。"""
+    if law is None:
+        law = law_json(e.title, {}, [(0, "", "", d.articles)], rs or [], lean["ns"], d.check)
+    return {"id": e.bbbs, "title": e.title, "group": e.group, "category": e.category, "issuer": e.issuer,
+            "published": e.published, "effective": e.effective, "status": e.status,
+            "checked": rs is not None, "tables": off.tables, "preamble": off.preamble, "appendix": off.appendix,
+            "lean": {"ns": lean["ns"], "file": lean_file, "dir": lean_dir, "theorems": lean["theorems"]},
+            "tree": law["tree"], "articles": law["articles"]}
 
 
 def graph_json(law: dict) -> dict:
@@ -121,10 +137,25 @@ def _article_brief(a: Article) -> dict:
 
 
 def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: dict, repealed_laws: list[dict],
-               lrb_texts: list[list]) -> None:
+               lrb_texts: list[list], modeled: dict) -> None:
+    """modeled: 另有专门模块的文件 bbbs -> (条文 JSON, Lean 文件目录)。"""
     pub, src = root / "web" / "public" / "data", root / "web" / "src" / "data"
-    _dump(pub / "civil-code.json", cc_law)
-    _dump(pub / "labor-contract-law.json", labor_law)
+    for old in ("civil-code.json", "labor-contract-law.json"):
+        (pub / old).unlink(missing_ok=True)
+    # 条文页：每份文件一个 JSON
+    if (pub / "docs").exists():
+        shutil.rmtree(pub / "docs")
+    for e, off in web["all"]:
+        d, rs = web["lean_refs"][e.bbbs]
+        lean = web["lean_docs"][e.bbbs]
+        if e.bbbs in modeled:
+            law, lean_dir = modeled[e.bbbs]
+            ns = lean["ns"]
+            lean = {"ns": ns, "theorems": [t[len(ns) + 1:] for t in web["theorems"] if t.startswith(ns + ".")]}
+            _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, None, lean_dir, law))
+        else:
+            f = lean["ns"].replace(".", "/") + ".lean"
+            _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, f, None))
     _dump(src / "civil-code-graph.json", graph_json(cc_law))
     # 首页弧线图点开时要看的条文：引用的出处，以及单条或五条以内的被引范围
     need = set()
@@ -208,5 +239,12 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     lean["articles"] = briefs
     lean["Kernel"] = (root / "LeanLawCn" / "Kernel.lean").read_text(encoding="utf-8")
     audit = (root / "Audit.lean").read_text(encoding="utf-8")
-    lean["theorems"] = [l.split()[-1] for l in audit.splitlines() if l.startswith("#print axioms ")]
+    thms = [l.split()[-1] for l in audit.splitlines() if l.startswith("#print axioms ")]
+    # 全语料模块太多，网站上按定理种类计数
+    lean["theorems"] = [t for t in thms if not t.startswith("LeanLawCn.Corpus.")]
+    corpus = [t for t in thms if t.startswith("LeanLawCn.Corpus.")]
+    kinds = defaultdict(int)
+    for t in corpus:
+        kinds[t.rsplit(".", 1)[1]] += 1
+    lean["corpus"] = {"total": len(corpus), "modules": len(web["lean_docs"]) - len(modeled), "byKind": dict(kinds)}
     _dump(src / "lean-sources.json", lean)

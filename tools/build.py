@@ -13,7 +13,8 @@ LawRefBook 快照只用来对比：两部法律逐条对比，全语料按标题
     LeanLawCn/CivilCode/Skeleton.lean      骨架 + 条号连续、骨架与全文一致的定理
     LeanLawCn/CivilCode/Refs.lean          全部内部引用 + 每编两条定理：没有找不到的引用；引用文字出自原文
     LeanLawCn/LaborContractLaw/*.lean      劳动合同法，同上
-    LeanLawCn/Corpus/RefFaults.lean        全语料（官方文本）中找不到目标的引用（写成"找不到"的定理）
+    LeanLawCn/Corpus/<类别>/D_<编号>.lean   全语料其余每份文件一个模块：全文、骨架、引用和定理
+    LeanLawCn/Corpus.lean                  导入全部这些模块
     Audit.lean                             打印全部定理用到的公理
     results/*.csv, results/summary.json
 
@@ -24,7 +25,9 @@ from __future__ import annotations
 import csv
 import difflib
 import json
+import shutil
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -59,7 +62,27 @@ HANDWRITTEN = [
 
 
 def lstr(s: str) -> str:
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    """Lean 字符串字面量。控制字符和看不见的格式字符（如零宽空格）写成转义。"""
+    out = []
+    for c in s:
+        o = ord(c)
+        if c in ESCAPES:
+            out.append(ESCAPES[c])
+        elif o < 0x20 or o == 0x7F:
+            out.append(f"\\x{o:02x}")
+        elif o <= 0xFFFF and unicodedata.category(c) in ("Cf", "Zl", "Zp", "Co", "Cs"):
+            out.append(f"\\u{o:04x}")
+        else:
+            out.append(c)
+    return '"' + "".join(out) + '"'
+
+
+ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\t": "\\t", "\r": "\\r"}
+
+
+def comment(s: str) -> str:
+    """放进 Lean 注释的文字：注释可以嵌套，不能出现 /- 和 -/。"""
+    return s.replace("/-", "/－").replace("-/", "－/")
 
 
 def write(path: Path, text: str) -> None:
@@ -117,7 +140,7 @@ def emit_ref(r: Ref, piece: int) -> str:
 
 
 def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list[Article], list[str]]],
-             refs: list[Ref], book_of: dict, n_books: int, sections: dict, source: str) -> dict:
+             refs: list[Ref], book_of: dict, n_books: int, sections: dict, source: str, meta: dict) -> dict:
     """books: [(Lean 模块名, 标题, 条文, 路径前缀)]。生成 Text/Skeleton/Refs 三层。"""
     internal = [r for r in refs if r.kind != "external"]
     by_art = defaultdict(list)
@@ -166,6 +189,8 @@ def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list
                f"theorem numbering : articles.map Article.id = (List.range' 1 {len(all_arts)}).map (fun n => (⟨n, 0⟩ : ArtId))"
                " := by decide +kernel\n"]
         THEOREMS.append(f"LeanLawCn.{ns}.numbering")
+    sk += doc_value(meta["title"], meta["category"], meta["published"], meta["effective"], meta["status"],
+                    meta["preamble"], meta["appendix"], True)
     sk.append(f"end LeanLawCn.{ns}\n")
     write(outdir / "Skeleton.lean", "\n".join(sk))
 
@@ -198,7 +223,7 @@ def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list
 
 # ------------------------------------------------------------------ 民法典
 
-def gen_civil_code(cc: CivilCode, source: str) -> dict:
+def gen_civil_code(cc: CivilCode, source: str, meta: dict) -> dict:
     refs = cc.refs()
     books = []
     book_of = {}
@@ -207,7 +232,7 @@ def gen_civil_code(cc: CivilCode, source: str) -> dict:
         for a in book.articles:
             book_of[(a.num, a.suffix)] = mod
     stats = emit_law("CivilCode", ROOT / "LeanLawCn" / "CivilCode", "民法典", books, refs, book_of,
-                     BOOK_COUNT, cc.sections, source)
+                     BOOK_COUNT, cc.sections, source, meta)
     bad = [r for r in refs if r.kind != "external" and not cc.check(r)]
     with open(ROOT / "results" / "civil_code_refs.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -221,11 +246,11 @@ def gen_civil_code(cc: CivilCode, source: str) -> dict:
 
 # ------------------------------------------------------------------ 单文件法律（劳动合同法）
 
-def gen_single_law(doc: Doc, ns: str, title: str, source: str) -> dict:
+def gen_single_law(doc: Doc, ns: str, title: str, source: str, meta: dict) -> dict:
     refs = doc.refs()
     book_of = {(a.num, a.suffix): "AllArticles" for a in doc.articles}
     books = [("AllArticles", "", doc.articles, [])]
-    stats = emit_law(ns, ROOT / "LeanLawCn" / ns, title, books, refs, book_of, doc.n_books, doc.sections, source)
+    stats = emit_law(ns, ROOT / "LeanLawCn" / ns, title, books, refs, book_of, doc.n_books, doc.sections, source, meta)
     bad = [r for r in refs if r.kind != "external" and not doc.check(r)]
     return {**stats, "references": len(refs), "unresolved": len(bad), "unextracted": len(doc.leftovers(refs))}
 
@@ -293,6 +318,163 @@ def _scan_segments(e: Entry, off) -> list[tuple[str, str]]:
     return segs
 
 
+# Lean 模块按类别分目录（GitHub 的目录列表最多显示 1000 个文件）
+LEAN_DIRS = {"宪法": "Constitution", "法律": "Law", "法律解释": "LawInterpretation",
+             "有关法律问题和重大问题的决定": "Decision", "修正案": "Amendment",
+             "行政法规": "AdministrativeRegulation", "监察法规": "SupervisoryRegulation",
+             "司法解释": "JudicialInterpretation"}
+MODELED: dict[str, str] = {}   # 另有专门模块的文件：bbbs -> Lean 命名空间（民法典、劳动合同法）
+
+
+def corpus_ns(e: Entry) -> str:
+    return f"Corpus.{LEAN_DIRS[e.group]}.D_{e.bbbs}"
+
+
+def lean_list(items: list[str], indent: str = "   ") -> str:
+    return "[" + f",\n{indent}".join(items) + "]"
+
+
+def doc_value(title: str, category: str, published: str, effective: str, status: str,
+              preamble: list[str], appendix: list[str], has_articles: bool) -> list[str]:
+    """`preamble`、`appendix` 和 `doc` 三个定义。"""
+    return [
+        "/-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/\n"
+        f"def preamble : List String :=\n  {lean_list([lstr(t) for t in preamble])}\n",
+        f"/-- 附件。 -/\ndef appendix : List String :=\n  {lean_list([lstr(t) for t in appendix])}\n",
+        "/-- 这份文件。 -/\ndef doc : Doc :=\n"
+        f"  {{ title := {lstr(title)}, category := {lstr(category)},\n"
+        f"    published := {lstr(published)}, effective := {lstr(effective)}, status := {lstr(status)},\n"
+        f"    preamble := preamble, articles := {'articles' if has_articles else '[]'}, appendix := appendix }}\n",
+    ]
+
+
+def emit_doc(e: Entry, off, d: Doc, rs: list[Ref] | None) -> list[str]:
+    """一份文件一个模块：全文、骨架、引用和定理。rs 为 None 表示不检查引用。返回定理名（不带命名空间）。"""
+    ns = f"LeanLawCn.{corpus_ns(e)}"
+    internal = [r for r in rs if r.kind != "external"] if rs is not None else []
+    ok = [r for r in internal if d.check(r)]
+    bad = [r for r in internal if not d.check(r)]
+    by_art = defaultdict(list)
+    for r in internal:
+        by_art[(r.from_article, r.from_suffix)].append(r)
+    notes = []
+    if not d.articles:
+        notes.append("全文不分条，放在 `preamble` 里。")
+    elif rs is None:
+        notes.append("这是修正、修改或者授权、批准一类的文件：条文里的“第X条”说的是被修改的法律，不按本文件检查引用。")
+    else:
+        notes.append(f"内部引用一共 {len(internal)} 处，按能否找到目标分成 `refs`（{len(ok)} 处）和 `faults`（{len(bad)} 处）"
+                     "两组，各有定理；生成器不丢掉任何一处。")
+    if off.tables:
+        notes.append(f"原文有 {off.tables} 个表格，没有收入。")
+    lines = [HEADER, "import LeanLawCn.Kernel\n", f"namespace {ns}\n",
+             f"/-! # {comment(e.title)}\n\n{e.group}。{comment(e.issuer)}，{e.published} 公布，"
+             f"{e.effective + ' 施行' if e.effective else '数据库未标注施行日期'}；{e.status}。\n\n"
+             f"文本来源：国家法律法规数据库（flk.npc.gov.cn）编号 `{e.bbbs}` 的官方 docx，SHA-256 `{e.sha256}`。"
+             + "".join("\n\n" + n for n in notes) + " -/\n"]
+    thms: list[str] = []
+    piece_of = {}
+    for a in d.articles:
+        code, idx = emit_article(a, " / ".join(p for p in a.path if p), by_art[(a.num, a.suffix)])
+        lines.append(code)
+        for key, n in idx.items():
+            piece_of[(a.num, a.suffix) + key] = n
+    if d.articles:
+        n = len(d.articles)
+        names = [lean_name(a) for a in d.articles]
+        lines.append(f"/-- 全部 {n} 条，按原文顺序。 -/\ndef articles : List Article :=\n  ["
+                     + ",\n   ".join(", ".join(names[i:i + 16]) for i in range(0, n, 16)) + "]\n")
+        ent = [f"({art_id(a.num, a.suffix)}, {str(a.shape).replace(' ', '')})" for a in d.articles]
+        chapters = sorted((b, c, k) for (b, c), k in d.sections.items())
+        lines += [
+            "/-- 各条的编号和形状（每一款下的项数）。 -/",
+            "def entries : List (ArtId × Shape) :=\n  [" + ",\n   ".join(
+                ", ".join(ent[i:i + 12]) for i in range(0, n, 12)) + "]\n",
+            "/-- 骨架。 -/",
+            f"def skeleton : Skeleton :=\n  {{ entries := entries, books := {d.n_books},\n    chapters := ["
+            + ", ".join(f"({b}, {c}, {k})" for b, c, k in chapters) + "] }\n",
+            "/-- 骨架就是从全文数出来的：每一条的编号和形状都与全文一致。 -/",
+            "theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries := by decide +kernel\n",
+        ]
+        thms.append("skeleton_from_text")
+        main = [a.num for a in d.articles if not a.suffix]
+        first = main[0] if main else 1
+        if main and main == list(range(first, first + len(main))) and (first == 1 or rs is None):
+            # 修正案接着上一次修正案编号，不从第1条开始
+            rng = f"(List.range' {first} {len(main)}).map (fun n => (⟨n, 0⟩ : ArtId))"
+            span = f"从第{first}条到第{first + len(main) - 1}条连续"
+            if len(main) == n:
+                lines.append(f"/-- 条号{span}，没有缺号、重号，也没有“之几”。 -/\n"
+                             f"theorem numbering : articles.map Article.id = {rng} := by decide +kernel\n")
+            else:
+                lines.append(f"/-- 不算“之几”，条号{span}，没有缺号、重号。 -/\n"
+                             f"theorem numbering : (articles.map Article.id).filter (fun a => a.sfx == 0) = {rng}"
+                             " := by decide +kernel\n")
+            thms.append("numbering")
+        elif main and len(set(main)) == len(main) and rs is not None:
+            gone = sorted(set(range(1, max(main) + 1)) - set(main))
+            lines.append(f"/-- 官方文本中没有{'、'.join(f'第{x}条' for x in gone)}：骨架里找不到。 -/\n"
+                         f"theorem missing : ([{', '.join(map(str, gone))}] : List ArtId).all "
+                         "(fun a => !(Target.article a).resolves skeleton) = true := by decide +kernel\n")
+            thms.append("missing")
+        for name, group, doc_ in (("refs", ok, "每一处都指向本文件中真实存在的条、款、项、编、章、节"),
+                                  ("faults", bad, "目标在本文件中**不存在**")):
+            if not group:
+                continue
+            body = ",\n   ".join(emit_ref(r, piece_of[(r.from_article, r.from_suffix, r.from_para, r.from_item,
+                                                     r.start, r.end)]) for r in group)
+            lines.append(f"/-- 内部引用（{len(group)} 处），{doc_}。 -/\ndef {name} : List Ref :=\n  [{body}]\n")
+            if name == "refs":
+                lines.append("/-- 每一处引用都找得到目标。 -/\n"
+                             "theorem refs_unresolved : unresolved skeleton refs = [] := by decide +kernel\n")
+                thms.append("refs_unresolved")
+            else:
+                lines.append("/-- 这些引用一处也找不到目标。 -/\n"
+                             "theorem faults_none : noneResolve skeleton faults = true := by decide +kernel\n")
+                thms.append("faults_none")
+            lines.append(f"/-- 每一处引用文字，都是出处那一款（或项）原文中的一片。 -/\n"
+                         f"theorem {name}_quoted : allQuoted articles {name} = true := by decide +kernel\n")
+            thms.append(f"{name}_quoted")
+    lines += doc_value(e.title, e.category, e.published, e.effective, e.status, off.preamble, off.appendix,
+                       bool(d.articles))
+    lines.append(f"end {ns}\n")
+    write(ROOT / "LeanLawCn" / Path(*corpus_ns(e).split(".")).with_suffix(".lean"), "\n".join(lines))
+    THEOREMS.extend(f"{ns}.{t}" for t in thms)
+    return thms
+
+
+GROUP_ORDER = list(LEAN_DIRS)
+
+
+def emit_corpus(docs, lean_refs: dict) -> None:
+    """全语料：每份文件一个模块，外加一个把它们全部导入的 LeanLawCn/Corpus.lean。"""
+    out = ROOT / "LeanLawCn" / "Corpus"
+    if out.exists():
+        shutil.rmtree(out)   # 整个目录都是生成的
+    imports, counts = [], Counter()
+    lean_docs = {}
+    for e, off in sorted(docs, key=lambda x: (GROUP_ORDER.index(x[0].group), x[0].published, x[0].title)):
+        if e.bbbs in MODELED:
+            lean_docs[e.bbbs] = {"ns": MODELED[e.bbbs], "theorems": []}
+            continue
+        d, rs = lean_refs[e.bbbs]
+        thms = emit_doc(e, off, d, rs)
+        imports.append(f"import LeanLawCn.{corpus_ns(e)}  -- {comment(e.title)}（{e.published}）")
+        counts[e.group] += 1
+        lean_docs[e.bbbs] = {"ns": f"LeanLawCn.{corpus_ns(e)}", "theorems": thms}
+    WEB["lean_docs"] = lean_docs
+    total = sum(counts.values())
+    body = "\n".join(f"* `LeanLawCn.Corpus.{LEAN_DIRS[g]}`：{g} {counts[g]} 份" for g in GROUP_ORDER if counts[g])
+    write(ROOT / "LeanLawCn" / "Corpus.lean", "\n".join([
+        HEADER.rstrip(), *imports, "",
+        f"/-! # 全语料\n\n国家法律法规数据库现行的国家层面文件，每份一个模块（{total} 份）：\n\n{body}\n\n"
+        "民法典、劳动合同法另有按编拆分的模块：`LeanLawCn.CivilCode`、`LeanLawCn.LaborContractLaw`。\n\n"
+        "每个模块里有全文（`articles`、`preamble`、`appendix`）和 `doc : Doc`；有条文的另有骨架和定理：\n"
+        "`skeleton_from_text`（骨架就是从全文数出来的）、`numbering`（条号连续）或 `missing`（缺哪几条），\n"
+        "以及检查引用的文件的 `refs_unresolved`、`refs_quoted`（找得到的引用）和 `faults_none`、`faults_quoted`（找不到的）。 -/",
+        ""]))
+
+
 def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
     stats = Counter()
     groups: dict[str, Counter] = defaultdict(Counter)
@@ -303,6 +485,7 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
     amending = {e.title for e, _ in docs if e.group == "有关法律问题和重大问题的决定" or not e.checkable}
     anomalies = []
     per_doc = []
+    lean_refs: dict[str, tuple] = {}   # bbbs -> (Doc, 引用；不检查引用的文件为 None)
     for e, off in docs:
         g = groups[e.group]
         g["documents"] += 1
@@ -320,6 +503,7 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
                 anomalies.append((e, where, "条号后漏了\"条\"字", t[max(0, m.start() - 20): m.end() + 20]))
                 row["anomalies"] += 1
         d = Doc(off.books[0])
+        lean_refs[e.bbbs] = (d, None)
         row["articles"] = len(d.articles)
         if not d.articles:
             g["without_articles"] += 1
@@ -329,6 +513,7 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
             g["amending_documents"] += 1
             continue
         rs = d.refs()
+        lean_refs[e.bbbs] = (d, rs)
         g["checked_documents"] += 1
         g["internal_references"] += sum(r.kind != "external" for r in rs)
         row["checked"] = True
@@ -345,7 +530,7 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
         struct_faults += [(e, f) for f in sf]
         unextracted += [(e.title, x) for x in d.leftovers(rs)]
     when = date_repeals(hits)
-    WEB.update(docs=per_doc, ref_faults=ref_faults, fault_docs=fault_docs, struct_faults=struct_faults,
+    WEB.update(all=docs, lean_refs=lean_refs, docs=per_doc, ref_faults=ref_faults, fault_docs=fault_docs, struct_faults=struct_faults,
                anomalies=anomalies, hits=hits, amending=amending, repeal_dates=when)
     for g in groups.values():
         stats.update(g)
@@ -382,22 +567,8 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
                         h.repeal_clause, h.transitional, h.doc in amending,
                         "" if h.after_repeal is None else h.after_repeal])
 
-    # 找不到目标的引用也写成定理。骨架只列文件里真有的条（含"之几"），缺的条就是不存在。
-    lines = [HEADER, "import LeanLawCn.Kernel\n", "namespace LeanLawCn.Corpus\n",
-             "/-! 全语料（国家法律法规数据库现行文本）中目标不存在的引用。每条定理证明：按官方文本，这些引用**找不到**。\n"
-             "  这说明文本本身有问题（多半是起草或修改时的疏漏），或者是抽取器理解错了写法；逐条判断见 README。 -/\n"]
-    for i, (bbbs, (e, d)) in enumerate(sorted(fault_docs.items(), key=lambda x: x[1][0].title)):
-        rs = [r for ee, r in ref_faults if ee.bbbs == bbbs]
-        entries = ", ".join(f"({art_id(a.num, a.suffix)}, {str(a.shape).replace(' ', '')})" for a in d.articles)
-        lines.append(f"/-- {e.title}（{e.group}，{e.published}）的骨架 -/\ndef doc{i} : Skeleton :=\n"
-                     f"  {{ entries := [{entries}], books := {d.n_books}, chapters := [] }}\n")
-        body = ",\n   ".join(emit_ref(r, 0) for r in rs)
-        lines.append(f"def doc{i}Faults : List Ref :=\n  [{body}]\n")
-        lines.append(f"/-- {e.title}：这些引用指向的条款在官方文本中不存在。 -/\n"
-                     f"theorem doc{i}_faults : noneResolve doc{i} doc{i}Faults = true := by decide +kernel\n")
-        THEOREMS.append(f"LeanLawCn.Corpus.doc{i}_faults")
-    lines.append("end LeanLawCn.Corpus\n")
-    write(ROOT / "LeanLawCn" / "Corpus" / "RefFaults.lean", "\n".join(lines))
+    # 每份文件一个 Lean 模块（民法典、劳动合同法另有更细的模块，这里跳过）
+    emit_corpus(docs, lean_refs)
 
     cited = [h for h in hits if not h.repeal_clause and h.doc not in amending]
     return {
@@ -491,6 +662,9 @@ def main() -> None:
     lab_src = f"国家法律法规数据库，{lab_meta['published']} 修正，{lab_meta['effective']} 施行（sources/flk/{lab_meta['file']}）"
     cc = CivilCode(cc_off.books)
     labor = Doc(lab_off.books[0])
+    MODELED.update({cc_meta["bbbs"]: "LeanLawCn.CivilCode", lab_meta["bbbs"]: "LeanLawCn.LaborContractLaw"})
+    doc_meta = lambda m, off: {**{k: m[k] for k in ("title", "category", "published", "effective", "status")},
+                               "preamble": off.preamble, "appendix": off.appendix}
 
     # 同两部法律的 LawRefBook 文本逐条对比
     cc_lrb = CivilCode.from_folder(src / "民法典")
@@ -517,8 +691,9 @@ def main() -> None:
             "official_retrieved": corpus_meta["retrieved"],
             "comparison": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
         },
-        "civil_code": gen_civil_code(cc, cc_src),
-        "labor_contract_law": gen_single_law(labor, "LaborContractLaw", "劳动合同法", lab_src),
+        "civil_code": gen_civil_code(cc, cc_src, doc_meta(cc_meta, cc_off)),
+        "labor_contract_law": gen_single_law(labor, "LaborContractLaw", "劳动合同法", lab_src,
+                                             doc_meta(lab_meta, lab_off)),
         "official_vs_lawrefbook": diff,
         "corpus": gen_corpus(docs, [r for r in corpus_meta["repealed"] if r["group"] == "法律"]),
         "lawrefbook_vs_official_catalogue": compare_catalogues([e for e, _ in docs], corpus_meta["repealed"], src),
@@ -526,12 +701,15 @@ def main() -> None:
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     version = lambda m: {k: m[k] for k in ("title", "published", "effective", "status", "detail_url", "sha256")}
-    export_web(ROOT, WEB, summary,
-               law_json("民法典", version(cc_meta), [(idx, b.subtitle, mod, b.articles) for idx, mod, b in cc.books],
-                        cc.refs(), "LeanLawCn.CivilCode"),
-               law_json("劳动合同法", version(lab_meta), [(0, "", "AllArticles", labor.articles)], labor.refs(),
-                        "LeanLawCn.LaborContractLaw"),
-               [r for r in corpus_meta["repealed"] if r["group"] == "法律"], rows)
+    cc_law = law_json("民法典", version(cc_meta), [(idx, b.subtitle, mod, b.articles) for idx, mod, b in cc.books],
+                      cc.refs(), "LeanLawCn.CivilCode", cc.check)
+    lab_law = law_json("劳动合同法", version(lab_meta), [(0, "", "AllArticles", labor.articles)], labor.refs(),
+                       "LeanLawCn.LaborContractLaw", labor.check)
+    WEB["theorems"] = THEOREMS
+    export_web(ROOT, WEB, summary, cc_law, lab_law,
+               [r for r in corpus_meta["repealed"] if r["group"] == "法律"], rows,
+               {cc_meta["bbbs"]: (cc_law, "LeanLawCn/CivilCode/Text"),
+                lab_meta["bbbs"]: (lab_law, "LeanLawCn/LaborContractLaw/Text")})
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

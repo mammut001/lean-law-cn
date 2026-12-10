@@ -31,4 +31,18 @@ theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries :
 /-- 条号从第1条到第98条连续，没有缺号、重号，也没有"之几"。 -/
 theorem numbering : articles.map Article.id = (List.range' 1 98).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
+/-- 第一条之前的文字（序言、公告，或者不分条的全文）。 -/
+def preamble : List String :=
+  []
+
+/-- 附件。 -/
+def appendix : List String :=
+  []
+
+/-- 这份文件。 -/
+def doc : Doc :=
+  { title := "中华人民共和国劳动合同法", category := "法律",
+    published := "2012-12-28", effective := "2013-07-01", status := "有效",
+    preamble := preamble, articles := articles, appendix := appendix }
+
 end LeanLawCn.LaborContractLaw

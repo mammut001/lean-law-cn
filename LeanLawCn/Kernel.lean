@@ -157,4 +157,17 @@ def allQuoted (arts : List Article) (refs : List Ref) : Bool :=
 def noneResolve (k : Skeleton) (refs : List Ref) : Bool :=
   refs.all (fun r => !r.target.resolves k)
 
+/-- 一份文件：题目、类别、日期、时效性和正文。
+`preamble` 是第一条之前的文字（序言、公告，或者不分条的决定全文），`appendix` 是附件。
+日期写成 `YYYY-MM-DD`，与国家法律法规数据库一致。 -/
+structure Doc where
+  title : String
+  category : String
+  published : String
+  effective : String
+  status : String
+  preamble : List String
+  articles : List Article
+  appendix : List String
+
 end LeanLawCn
