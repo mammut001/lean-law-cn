@@ -150,7 +150,7 @@ def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list
     THEOREMS.append(f"LeanLawCn.{ns}.skeleton_from_text")
     if contiguous:
         sk += [f"/-- 条号从第1条到第{len(all_arts)}条连续，没有缺号、重号，也没有\"之几\"。 -/",
-               f"theorem numbering : articles.map Article.id = (List.range' 1 {len(all_arts)}).map (fun n => (n : ArtId))"
+               f"theorem numbering : articles.map Article.id = (List.range' 1 {len(all_arts)}).map (fun n => (⟨n, 0⟩ : ArtId))"
                " := by decide +kernel\n"]
         THEOREMS.append(f"LeanLawCn.{ns}.numbering")
     sk.append(f"end LeanLawCn.{ns}\n")

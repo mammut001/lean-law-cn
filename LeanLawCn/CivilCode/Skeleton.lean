@@ -132,6 +132,6 @@ def skeleton : Skeleton :=
 theorem skeleton_from_text : articles.map (fun a => (a.id, a.shape)) = entries := by decide +kernel
 
 /-- 条号从第1条到第1260条连续，没有缺号、重号，也没有"之几"。 -/
-theorem numbering : articles.map Article.id = (List.range' 1 1260).map (fun n => (n : ArtId)) := by decide +kernel
+theorem numbering : articles.map Article.id = (List.range' 1 1260).map (fun n => (⟨n, 0⟩ : ArtId)) := by decide +kernel
 
 end LeanLawCn.CivilCode
