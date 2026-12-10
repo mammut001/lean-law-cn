@@ -7,3 +7,4 @@ import LeanLawCn.History
 import LeanLawCn.Versions
 import LeanLawCn.Computable.Severance
 import LeanLawCn.Computable.Succession
+import LeanLawCn.Computable.IncomeTax
