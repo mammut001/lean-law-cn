@@ -853,9 +853,12 @@ def gen_versions(docs, hist, flk: Path) -> dict:
                  "原文现在在哪一条。 -/\n"]
         thms = []
         pieces = PIECES[b]
+        n_old = Counter(c for c, _ in groups)
         for (c, ob), group in groups.items():
             ce, oe = entry[c], hdoc[ob][0]
             cur_ns, _, short = cited_ns(ce)
+            if n_old[c] > 1:            # 同一部法律，不同的引用对照不同的版本：名字里带上版本
+                short = f"{short}_v{ob}"
             h_ns = history_ns[ob]
             when = f"{oe.published} 公布、{oe.effective or oe.published} 施行的版本（`{h_ns}`）"
             ref = lambda x: emit_ref(Ref(x.ref.from_article, x.ref.from_para, x.ref.from_item, x.ref.text, "external",
@@ -1003,7 +1006,8 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
                 vs[(lower, x.cited.bbbs)]["compared"] += 1
                 vs[(lower, x.cited.bbbs)]["changed"] += m.status in CHANGED
     loc_lean = lambda loc: f".para {art_id(loc[1], loc[2])} {loc[3]}" if loc[0] == "para" else f".preamble {loc[1]}"
-    ns = lambda e: f"LeanLawCn.{corpus_ns(e)}"
+    ns = lambda e: cited_ns(e)[0]                   # 民法典、劳动合同法的 doc 在它们自己的模块里
+    mod = lambda e: cited_ns(e)[1]
     rows, ok_items, miss_items, imports = [], [], [], set()
     stats = Counter({k: 0 for k in [*HIER_STATUS, "full", "stale", "stale_changed", "unnamed"]})
     web = defaultdict(list)
@@ -1015,10 +1019,10 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
             pre, post = b.text[:m.start], b.text[m.start + len(m.name):]
             item = (f"{{ lower := {ns(b.doc)}.doc, loc := {loc_lean(b.loc)},\n      pre := {lstr(pre)}, "
                     f"name := {lstr(m.name)},\n      post := {lstr(post)}")
-            imports.add(ns(b.doc))
+            imports.add(mod(b.doc))
             stale = changed = compared = 0
             if m.upper is not None:
-                imports.add(ns(m.upper))
+                imports.add(mod(m.upper))
                 ok_items.append(item + f",\n      upper := {ns(m.upper)}.doc }}")
                 stats["full"] += m.full
                 stale = m.upper.published > b.doc.published and m.upper.group != "宪法"
@@ -1040,7 +1044,7 @@ def gen_hierarchy(docs, repealed: list[dict]) -> dict:
     stats["detentions"] = len(detains)
     stats["detentions_own"] = sum(not x.law_nearby for x in detains)
     for x in detains:
-        imports.add(ns(x.doc))
+        imports.add(mod(x.doc))
     rep = [i for s_, i in miss_items if s_ == "repealed"]
     unk = [i for s_, i in miss_items if s_ != "repealed"]
     det_items = [f"{{ doc := {ns(x.doc)}.doc, loc := .para {art_id(*x.article)} {x.para},\n      "
