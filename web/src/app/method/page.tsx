@@ -196,9 +196,9 @@ export default function MethodPage() {
             <a className="underline underline-offset-4" href={leanFile("LeanLawCn/Hierarchy.lean")}>
               LeanLawCn/Hierarchy.lean
             </a>
-            ：每一处“根据《X》……制定本……”记成一条 <code className="font-mono text-[0.8125rem]">Basis</code>（本文件、位置、原文三段、依据），
-            定理证明依据的写法出自那一款原文、位阶不低于本文件、上位法现行版本比本文件晚公布的有多少处。
-            依据是否废止按数据库目录认定，不在 Lean 里。
+            ：每一处“根据《X》……制定本……”记成一条 <code className="font-mono text-[0.8125rem]">Basis</code>（本文件、位置、写法、依据），
+            定理证明依据的位阶不低于本文件、几处写了完整标题、上位法现行版本比本文件晚公布的有多少处。
+            写法出自那一款原文、依据是否废止，由生成器检查，不在 Lean 里。
           </p>
           <p className="text-[0.9375rem] text-ink-2">民法典、劳动合同法按编拆得更细，另外还有几个手写的可计算模块：</p>
         </div>

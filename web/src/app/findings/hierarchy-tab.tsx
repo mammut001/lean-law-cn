@@ -64,8 +64,8 @@ export function HierarchyTab({ data, summary: s }: { data: HierarchyData; summar
         <div className="flex items-start gap-3">
           <Seal size={40} className="mt-1" />
           <p>
-            {fmt(s.documents)} 份文件写明了制定依据（“根据……制定本条例”之类），认出 {fmt(named)} 处依据。Lean 证明：每一处依据的写法都出自
-            那一款原文；认出的依据，没有一处位阶比本文件低（{fmt(s.higher)} 处是上位法，{s.same} 处同一位阶，比如以基本法为依据的法律、
+            {fmt(s.documents)} 份文件写明了制定依据（“根据……制定本条例”之类），认出 {fmt(named)} 处依据。Lean 证明：认出的依据，
+            没有一处位阶比本文件低（{fmt(s.higher)} 处是上位法，{s.same} 处同一位阶，比如以基本法为依据的法律、
             以另一部行政法规为依据的行政法规）；{fmt(s.stale)} 处依据（不算宪法）的现行版本比本文件晚公布。
           </p>
         </div>
