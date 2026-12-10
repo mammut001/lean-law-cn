@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/mammut001/lean-law-cn"
-// 合并到 main 之前，源码链接指向这个分支
-export const BRANCH = "init-civil-code"
+// 网站上"看源文件"的链接指向的分支
+export const BRANCH = "main"
 
 export const leanFile = (path: string) => `${REPO}/blob/${BRANCH}/${path}`
 
