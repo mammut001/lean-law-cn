@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { Article, ArticleRef, CorpusDoc, DocJson, TreeNode } from "@/lib/types"
-import { ArticleText, describeTarget } from "@/components/article-text"
+import { ArticleText, describeCross, describeTarget } from "@/components/article-text"
 import { Input } from "@/components/ui/input"
 import { Seal } from "@/components/seal"
-import { cn2int, flkDetail, leanFile } from "@/lib/site"
+import { cn2int, flkDetail, int2cn, leanFile } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { DocPicker } from "./doc-picker"
 
@@ -19,6 +19,10 @@ type Incoming = { from: Article; ref: ArticleRef }
 /** 条在网址和列表里的键："120"，或者"之一"写成 "120-1" */
 const keyOf = (n: number, s = 0) => (s ? `${n}-${s}` : String(n))
 const artKey = (a: Article) => keyOf(a.n, a.s)
+const keyLabel = (k: string) => {
+  const [n, s] = k.split("-").map(Number)
+  return `第${int2cn(n)}条${s ? `之${int2cn(s)}` : ""}`
+}
 
 /** 引用指向哪一条（整编、整章、条的范围取第一条） */
 function targetKey(r: ArticleRef): string | null {
@@ -37,17 +41,25 @@ function parseQuery(q: string): string | null {
   return keyOf(num(m[1]), m[2] ? num(m[2]) : 0)
 }
 
-/** 连续、所在章节相同的条为一组：中间那一栏一次显示一组 */
+const PAGE = 40
+
+/** 连续、所在章节相同的条为一组：中间那一栏一次显示一组。不分章的长文件每 40 条一组。 */
 function runs(articles: Article[]): Article[][] {
   const out: Article[][] = []
   let prev = ""
   for (const a of articles) {
     const p = a.path.join("/")
-    if (!out.length || p !== prev) out.push([])
+    if (!out.length || p !== prev || out[out.length - 1].length >= PAGE) out.push([])
     out[out.length - 1].push(a)
     prev = p
   }
   return out
+}
+
+/** 一组的名字：章节标题，没有就写条号范围 */
+function runTitle(g: Article[]): string {
+  const p = g[0].path.at(-1)
+  return p ?? `${g[0].label}至${g[g.length - 1].label}`
 }
 
 const THEOREM_TEXT: [RegExp, string][] = [
@@ -56,6 +68,8 @@ const THEOREM_TEXT: [RegExp, string][] = [
   [/^missing$/, "缺的条号确实不在"],
   [/_unresolved$/, "每处引用都找得到目标"],
   [/^faults_none$/, "标红的引用确实找不到目标"],
+  [/_missing_none$/, "标红的法律间引用在被引法律现行文本里确实找不到"],
+  [/_found$/, "引用其他法律的条款在现行文本里找得到"],
   [/_quoted$/, "引用文字都出自原文"],
 ]
 
@@ -146,6 +160,7 @@ export function LawBrowser() {
   }
   const leanPath = (a: Article) => doc?.lean.file ?? `${doc?.lean.dir}/${a.module}.lean`
   const faults = doc?.articles.reduce((k, a) => k + a.refs.filter((r) => r.ok === false).length, 0) ?? 0
+  const titles = useMemo(() => new Map(index?.map((d) => [d.id, d.title]) ?? []), [index])
 
   return (
     <div className="mt-6 space-y-6">
@@ -206,7 +221,9 @@ export function LawBrowser() {
                 <p className="text-sm text-ink-3">
                   {searchHits
                     ? `含“${query.trim()}”的条文：${searchHits.length === 60 ? "前 60 条" : `${searchHits.length} 条`}`
-                    : (current?.path.at(-1) ?? "")}
+                    : groups[groupIdx]
+                      ? runTitle(groups[groupIdx])
+                      : ""}
                 </p>
                 {shown.map((a) => (
                   <div
@@ -227,6 +244,10 @@ export function LawBrowser() {
                       refs={a.refs}
                       mark={searchHits ? findMark(a, query.trim()) : null}
                       onRef={(r) => {
+                        if (r.external) {
+                          if (r.x?.status === "ok" && r.x.doc) go(r.x.doc, r.x.key)
+                          return
+                        }
                         const k = targetKey(r)
                         if (k && byKey.has(k)) go(docId, k)
                         else if (r.span) pick(r.span[0])
@@ -245,7 +266,7 @@ export function LawBrowser() {
                     )}
                     {groupIdx < groups.length - 1 && (
                       <button type="button" className="text-ink underline underline-offset-4" onClick={() => go(docId, artKey(groups[groupIdx + 1][0]))}>
-                        下一部分：{groups[groupIdx + 1][0].path.at(-1) ?? groups[groupIdx + 1][0].label}
+                        下一部分：{runTitle(groups[groupIdx + 1])}
                       </button>
                     )}
                   </div>
@@ -298,16 +319,10 @@ export function LawBrowser() {
                     </>
                   )}
                   {current.refs.some((r) => r.external) && (
-                    <div className="space-y-1">
-                      <p className="text-ink-2">引用其他法律</p>
-                      <ul className="space-y-1 text-ink-3">
-                        {current.refs
-                          .filter((r) => r.external)
-                          .map((r, i) => (
-                            <li key={i}>{r.text}</li>
-                          ))}
-                      </ul>
-                    </div>
+                    <CrossList refs={current.refs.filter((r) => r.external)} onGo={go} />
+                  )}
+                  {(doc.citedBy[artKey(current)] ?? []).length > 0 && (
+                    <CitedBy items={doc.citedBy[artKey(current)]} titles={titles} onGo={go} />
                   )}
                 </aside>
               )}
@@ -321,9 +336,14 @@ export function LawBrowser() {
 
 /** 文件的出处、时效和 Lean 里证明了什么 */
 function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
-  const thm = theoremGroups(doc.lean.theorems)
+  const thm = theoremGroups([...doc.lean.theorems, ...(doc.lean.cross?.theorems ?? [])])
   const file = doc.lean.file ?? (doc.lean.dir ? doc.lean.dir.replace(/\/Text$/, "") : null)
   const eff = doc.effective ? `${doc.effective} 施行` : "数据库未标注施行日期"
+  const xs = doc.articles.flatMap((a) => a.refs.filter((r) => r.x).map((r) => r.x!))
+  const xok = xs.filter((x) => x.status === "ok").length
+  const xmiss = xs.filter((x) => x.status === "missing").length
+  const cited = Object.values(doc.citedBy).flat()
+  const citers = new Set(cited.map((c) => c[0])).size
   return (
     <div className="space-y-3 border-b border-rule pb-5">
       <p className="text-[0.9375rem] text-ink-2">
@@ -366,12 +386,121 @@ function DocHeader({ doc, faults }: { doc: DocJson; faults: number }) {
           这是修正、修改或者授权、批准一类的文件，条文里的“第X条”说的是被修改的法律，所以不检查引用。
         </p>
       )}
+      {xs.length > 0 && (
+        <p className="text-[0.9375rem] text-ink-2">
+          引用其他法律 {xs.length} 处：在被引法律的现行文本里 {xok} 处找得到
+          {xmiss > 0 && <span className="text-zhu-2">，{xmiss} 处找不到（红色波浪线）</span>}
+          {xs.length - xok - xmiss > 0 && `，${xs.length - xok - xmiss} 处没法查（已废止、数据库里没有或修改前的版本）`}。
+          {doc.lean.cross && (
+            <>
+              {" "}找得到、找不到都写成了定理：
+              <a
+                className="text-ink underline underline-offset-4"
+                href={leanFile(doc.lean.cross.ns.replaceAll(".", "/") + ".lean")}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {doc.lean.cross.ns.split(".").slice(-2).join(".")}
+              </a>
+              。
+            </>
+          )}
+        </p>
+      )}
+      {cited.length > 0 && (
+        <p className="text-[0.9375rem] text-ink-2">
+          被其他 {citers} 份文件引用 {cited.length} 处，各条右边列出是谁引用的。
+        </p>
+      )}
       {faults > 0 && (
         <p className="text-[0.9375rem] text-zhu-2">
           有 {faults} 处引用在本文件里找不到目标，原文中用红色波浪线标出。
         </p>
       )}
       {doc.tables > 0 && <p className="text-sm text-ink-3">原文有 {doc.tables} 个表格，这里没有收入，请看数据库原文。</p>}
+    </div>
+  )
+}
+
+/** 这一条引用的其他法律：在被引法律现行文本里找得到的可以点过去 */
+function CrossList({ refs, onGo }: { refs: ArticleRef[]; onGo: (id: string, key?: string) => void }) {
+  const seen = new Set<string>()
+  const items = refs.filter((r) => {
+    const k = `${r.p}-${r.i}-${r.st}`
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+  return (
+    <div className="space-y-1.5">
+      <p className="text-ink-2">引用其他法律</p>
+      <ul className="space-y-1.5">
+        {items.map((r) => {
+          const x = r.x
+          return (
+            <li key={`${r.p}-${r.i}-${r.st}`}>
+              {x?.status === "ok" && x.doc ? (
+                <button
+                  type="button"
+                  onClick={() => onGo(x.doc!, x.key)}
+                  className="text-left text-ink underline decoration-ink-3 underline-offset-4 hover:decoration-ink"
+                >
+                  {describeCross(r)}
+                </button>
+              ) : (
+                <span className={x?.status === "missing" ? "text-zhu-2" : "text-ink-3"}>{describeCross(r)}</span>
+              )}
+              {x?.newer && (x.status === "ok" || x.status === "missing") && (
+                <span className="block text-xs text-ink-3">
+                  被引法律的现行版本 {x.effective} 才施行，晚于本文件公布
+                  {x.status === "ok" ? "，同一个条号说的可能已是别的内容" : ""}
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** 其他文件引用了这一条 */
+function CitedBy({
+  items,
+  titles,
+  onGo,
+}: {
+  items: [string, string, string, string][]
+  titles: Map<string, string>
+  onGo: (id: string, key?: string) => void
+}) {
+  const [all, setAll] = useState(false)
+  const shown = all ? items : items.slice(0, 12)
+  return (
+    <div className="space-y-1.5">
+      <p className="text-ink-2">被其他文件引用 {items.length} 处</p>
+      <ul className="space-y-1">
+        {shown.map(([id, key, text, status], i) => (
+          <li key={`${id}-${key}-${i}`}>
+            <button
+              type="button"
+              onClick={() => onGo(id, key)}
+              className={cn(
+                "text-left underline underline-offset-4",
+                status === "missing" ? "text-zhu-2" : "text-ink decoration-ink-3 hover:decoration-ink",
+              )}
+            >
+              {titles.get(id) ?? "另一份文件"} {keyLabel(key)}
+            </button>
+            <span className="ml-2 text-ink-3">“{text}”</span>
+          </li>
+        ))}
+      </ul>
+      {items.length > 12 && !all && (
+        <button type="button" className="text-ink-2 underline underline-offset-4" onClick={() => setAll(true)}>
+          全部 {items.length} 处
+        </button>
+      )}
     </div>
   )
 }

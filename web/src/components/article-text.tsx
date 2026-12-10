@@ -48,34 +48,35 @@ function Segment({
     } else {
       const sp = s.span!
       const ext = sp.refs.every((r) => r.external)
-      const bad = sp.refs.some((r) => r.ok === false)
+      const xr = sp.refs.find((r) => r.x)?.x
+      const bad = sp.refs.some((r) => r.ok === false) || xr?.status === "missing"
+      const link = ext && xr?.status === "ok"
       const on = active ? sp.refs.some(active) : false
+      const clickable = onRef && !bad && (!ext || link)
       const cls = cn(
         "rounded-[2px] px-0.5 decoration-1 underline-offset-[5px]",
-        ext ? "underline decoration-dotted decoration-ink-3" : "underline decoration-ink-2",
-        bad && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-wavy",
+        ext && !link ? "underline decoration-dotted decoration-ink-3" : "underline decoration-ink-2",
+        link && "decoration-dashed",
+        bad && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-wavy decoration-solid",
         on && "bg-zhu-wash text-zhu-2 decoration-zhu decoration-2",
-        onRef && !ext && !bad && "cursor-pointer hover:bg-paper-2",
+        clickable && "cursor-pointer hover:bg-paper-2",
       )
+      const title = ext
+        ? describeCross(sp.refs.find((r) => r.x) ?? sp.refs[0])
+        : (bad ? "目标不存在：" : "") + sp.refs.map(describeTarget).join("；")
       out.push(
-        onRef && !ext && !bad ? (
+        clickable ? (
           <button
             type="button"
             key={`r${s.st}`}
             className={cn(cls, "inline font-[inherit] text-[length:inherit] leading-[inherit]")}
-            onClick={() => onRef(sp.refs[0])}
-            title={sp.refs.map(describeTarget).join("；")}
+            onClick={() => onRef(sp.refs.find((r) => r.x) ?? sp.refs[0])}
+            title={title}
           >
             {piece}
           </button>
         ) : (
-          <span
-            key={`r${s.st}`}
-            className={cls}
-            title={
-              ext ? "引用其他法律" : (bad ? "目标不存在：" : "") + sp.refs.map(describeTarget).join("；")
-            }
-          >
+          <span key={`r${s.st}`} className={cls} title={title}>
             {piece}
           </span>
         ),
@@ -87,8 +88,35 @@ function Segment({
   return <>{out}</>
 }
 
+/** 法律之间的引用：被引法律、目标和查找结果 */
+export function describeCross(r: ArticleRef): string {
+  const x = r.x
+  if (!x) return "引用其他法律"
+  const what = (x.targets ?? []).map(describeT).join("、")
+  const law = `《${x.title ?? x.law}》`
+  switch (x.status) {
+    case "ok":
+      return `${law}${what}`
+    case "missing":
+      return `${law}现行文本里没有${what}`
+    case "repealed":
+      return `${law}已废止`
+    case "not_in_db":
+      return `${law}不在数据库的现行文件里`
+    case "old_version":
+      return `${law}修改前的版本`
+    case "no_articles":
+      return `${law}不分条`
+    default:
+      return "没认出引的是哪部法律、哪一条"
+  }
+}
+
 export function describeTarget(r: ArticleRef): string {
-  const t = r.target
+  return describeT(r.target)
+}
+
+export function describeT(t: ArticleRef["target"]): string {
   const c = (n?: number) => int2cn(n ?? 0)
   const art = `第${c(t.a)}条${t.s ? `之${c(t.s)}` : ""}`
   switch (t.kind) {

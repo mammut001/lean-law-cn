@@ -1,9 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import type { BriefArticle, Citation, RepealedLaw } from "@/lib/types"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { CrossTab, type CrossMissing, type CrossSummary } from "./cross-tab"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -28,6 +29,12 @@ type StructFault = { id: string; lean: string; doc: string; group: string; publi
 type Anomaly = { doc: string; group: string; published: string; where: string; kind: string; context: string }
 type LrbText = { law: string; article: string | number; para: string | number; item: string | number; lrb: string; official: string; diff: string }
 
+const TABS = ["repealed", "cross", "refs", "structure", "text", "laws", "lrb"]
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb)
+  return () => window.removeEventListener("hashchange", cb)
+}
+
 const short = (t: string) => t.replace("中华人民共和国", "")
 
 export function FindingsTabs({
@@ -37,6 +44,8 @@ export function FindingsTabs({
   citations,
   laws,
   lrbTexts,
+  crossMissing,
+  crossSummary,
 }: {
   refFaults: RefFault[]
   structureFaults: StructFault[]
@@ -44,12 +53,26 @@ export function FindingsTabs({
   citations: Citation[]
   laws: RepealedLaw[]
   lrbTexts: LrbText[]
+  crossMissing: CrossMissing[]
+  crossSummary: CrossSummary
 }) {
   const citing = citations.filter((c) => !c.repealClause && !c.amending)
+  // 网址里的 #cross 之类直接打开对应的标签
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "")
+  const [picked, setPicked] = useState<string | null>(null)
+  const tab = picked ?? (TABS.includes(hash) ? hash : "repealed")
   return (
-    <Tabs defaultValue="repealed" className="mt-8">
-      <TabsList className="h-auto flex-wrap justify-start">
+    <Tabs
+      value={tab}
+      onValueChange={(v) => {
+        setPicked(v)
+        history.replaceState(null, "", `#${v}`)
+      }}
+      className="mt-8"
+    >
+      <TabsList className="h-auto flex-wrap justify-start [&>*]:flex-none">
         <TabsTrigger value="repealed">引用已废止的法律（{new Set(citing.map((c) => c.doc)).size} 份）</TabsTrigger>
+        <TabsTrigger value="cross">法律之间的引用（找不到 {crossMissing.length}）</TabsTrigger>
         <TabsTrigger value="refs">找不到目标的引用（{refFaults.length}）</TabsTrigger>
         <TabsTrigger value="structure">缺条号（{structureFaults.length}）</TabsTrigger>
         <TabsTrigger value="text">官方文本的排版与笔误（{anomalies.length}）</TabsTrigger>
@@ -59,6 +82,10 @@ export function FindingsTabs({
 
       <TabsContent value="repealed" className="pt-6">
         <CitationTable citations={citations} />
+      </TabsContent>
+
+      <TabsContent value="cross" className="pt-6">
+        <CrossTab items={crossMissing} summary={crossSummary} />
       </TabsContent>
 
       <TabsContent value="refs" className="space-y-10 pt-6">

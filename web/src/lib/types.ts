@@ -21,6 +21,25 @@ export type ArticleRef = {
   span: [number, number] | null
   /** 内部引用能否找到目标（全语料文件才有；民法典、劳动合同法的引用全都找得到） */
   ok?: boolean
+  /** 法律之间的引用：认出的被引法律和在它现行文本里查找的结果 */
+  x?: CrossRef
+}
+
+export type CrossStatus = "ok" | "missing" | "repealed" | "not_in_db" | "old_version" | "no_articles" | "unparsed"
+
+export type CrossRef = {
+  status: CrossStatus
+  /** 原文里的法律名 */
+  law: string
+  /** 被引文件的编号、标题和现行版本的施行日期 */
+  doc?: string
+  title?: string
+  effective?: string
+  /** 被引法律的现行版本在本文件公布之后才施行 */
+  newer?: boolean
+  /** 被引的条（网址里的键）和全部目标 */
+  key?: string
+  targets?: Target[]
 }
 
 export type Para = { t: string; items: string[] }
@@ -61,7 +80,16 @@ export type DocJson = {
   tables: number
   preamble: string[]
   appendix: string[]
-  lean: { ns: string; file: string | null; dir: string | null; theorems: string[] }
+  lean: {
+    ns: string
+    file: string | null
+    dir: string | null
+    theorems: string[]
+    /** 这份文件引用其他法律的定理所在模块 */
+    cross: { ns: string; theorems: string[] } | null
+  }
+  /** 其他文件引用了它哪一条：条 -> [引用方编号, 引用方的条, 原文, 结果] */
+  citedBy: Record<string, [string, string, string, CrossStatus][]>
   tree: TreeNode[]
   articles: Article[]
 }

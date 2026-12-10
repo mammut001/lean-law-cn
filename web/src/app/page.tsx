@@ -44,6 +44,9 @@ export default function Home() {
   const refFault = findings.refFaults[0]
   const gap = findings.structureFaults[0]
   const typo = findings.anomalies.find((a) => a.kind.includes("漏了"))
+  const crossEx = findings.crossExample
+  const short = (t: string) => t.replace("中华人民共和国", "")
+  const xl = summary.cross_law
   const layout = findings.anomalies.filter((a) => !a.kind.includes("漏了"))
   const layoutDocs = new Set(layout.map((a) => a.doc)).size
   const cites = repealed.citations as Citation[]
@@ -124,6 +127,7 @@ export default function Home() {
             宪法、法律、行政法规、司法解释……数据库里标为有效或尚未生效的文件，全部下载下来，每一份写成一个 Lean 模块，
             一共 {fmt(lean.corpus.total)} 条定理。其中 {fmt(corpus.checked_documents)} 份有条文、不是在修改别的法律，
             共 {fmt(corpus.internal_references)} 处内部引用，内核证明只有 {corpus.reference_faults} 处找不到目标，其余全都找得到。
+            它们引用其他法律的 {fmt(xl.ok + xl.missing)} 处，到被引法律的现行文本里查，{fmt(xl.missing)} 处找不到。
             <Link href="/explore" className="ml-1 text-ink underline underline-offset-4">
               逐份翻看全文
             </Link>
@@ -179,6 +183,34 @@ export default function Home() {
               <TypoView context={typo.context} />
             </Finding>
           )}
+
+          {crossEx && (
+            <Finding
+              doc={crossEx.doc}
+              meta={`${crossEx.group}，${crossEx.published} 公布`}
+              basis={<Seal size={46} />}
+              note={
+                <>
+                  “{crossEx.text}”引的是《{short(crossEx.cited)}》。现行文本（{crossEx.citedEffective} 施行）的
+                  {crossEx.citedArticle?.label}讲的是“{crossEx.citedArticle?.paras[0].t.slice(0, 16)}……”，不分项，
+                  Lean 定理证明这一处找不到。这份解释公布之后，被引法律又修正了一次，条文重排；再审的十三项情形现在在第二百一十一条。
+                  这份解释里这样找不到的引用一共 {crossEx.count} 处。
+                </>
+              }
+            >
+              <ArticleText label={crossEx.article.label} paras={crossEx.article.paras} refs={crossEx.article.refs as Article["refs"]} />
+            </Finding>
+          )}
+
+          <p className="max-w-[42rem] text-[0.9375rem] text-ink-2">
+            法律之间的引用：{fmt(xl.citing_documents)} 份文件引用其他法律的条款，认出被引法律和条款的{" "}
+            {fmt(xl.ok + xl.missing)} 处，在被引法律的现行文本里 {xl.missing} 处找不到，其中 {xl.missing_cited_newer}{" "}
+            处是被引法律后来修订了、引用方没跟着改。找得到的 {fmt(xl.ok)} 处里也有 {fmt(xl.ok_cited_newer)}{" "}
+            处的被引法律是后来修订的，条号还在，说的未必还是原来那一条。
+            <Link href="/findings#cross" className="ml-1 text-ink underline underline-offset-4">
+              看全部 {xl.missing} 处
+            </Link>
+          </p>
 
           <p className="max-w-[42rem] text-[0.9375rem] text-ink-2">
             另有 {layoutDocs} 份司法解释的 Word 文本，{layout.length} 处条号后面没有空格，或者空格放在了“条”字前面。
@@ -278,9 +310,10 @@ export default function Home() {
             <Seal size={52} />
             <h3 className="font-sans font-semibold text-ink">Lean 证明</h3>
             <p className="text-[0.9375rem] text-ink-2">
-              内核按文本结构检查过的定理，一共 {fmt(lean.theorems.length + lean.corpus.total)} 条：全语料每份文件的骨架都从全文数出来，
-              条号连续或者缺了哪几条，{fmt(corpus.internal_references)}
-              处内部引用能不能找到目标、引用文字是不是原文；经济补偿和继承顺序的性质。
+              内核按文本结构检查过的定理，一共 {fmt(lean.theorems.length + lean.corpus.total + lean.cross.total)} 条：
+              全语料每份文件的骨架都从全文数出来，条号连续或者缺了哪几条，{fmt(corpus.internal_references)}
+              处内部引用、{fmt(xl.ok + xl.missing)} 处法律之间的引用能不能找到目标、引用文字是不是原文；
+              经济补偿和继承顺序的性质。
             </p>
           </div>
           <div className="space-y-3">

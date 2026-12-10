@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from cnlaw.parse import HEAD_KIND_RE, cn2int, Article
@@ -103,14 +103,47 @@ def law_json(title: str, version: dict, books: list[tuple[int, str, str, list[Ar
     return {"title": title, "version": version, "tree": tree, "articles": out_arts}
 
 
-def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | None, law: dict | None = None) -> dict:
-    """条文页的一份文件：元数据、全文、引用（不检查引用的文件不列引用）和 Lean 里的名字、定理。"""
+XRANK = ["missing", "ok", "old_version", "repealed", "not_in_db", "no_articles", "unparsed"]
+
+
+def akey(n: int, s: int = 0) -> str:
+    """条在网址里的键："120"，"之一"写成 "120-1"。"""
+    return f"{n}-{s}" if s else str(n)
+
+
+def _target_dict(t) -> dict:
+    keep = {"article": "a s", "para": "a p s", "item": "a p i s", "itemOfArticle": "a i s", "articleRange": "a b"}
+    return {"kind": t.kind, **{k: getattr(t, k) for k in keep[t.kind].split() if k != "s" or t.s}}
+
+
+def doc_json(e, off, d, rs, lean: dict, lean_file: str | None, lean_dir: str | None, law: dict | None = None,
+             xrefs=None, cited_by=None, cross=None) -> dict:
+    """条文页的一份文件：元数据、全文、引用（不检查引用的文件不列引用）和 Lean 里的名字、定理。
+    xrefs：这份文件引用其他法律的结果（挂到对应的外部引用上）；cited_by：其他文件引用它的哪一条。"""
     if law is None:
         law = law_json(e.title, {}, [(0, "", "", d.articles)], rs or [], lean["ns"], d.check)
+    at = defaultdict(list)
+    for x in xrefs or []:
+        r = x.ref
+        at[(r.from_article, r.from_suffix, r.from_para, r.from_item, r.start)].append(x)
+    for a in law["articles"]:
+        for r in a["refs"]:
+            xs = at.get((a["n"], a["s"], r["p"], r["i"], r["st"]))
+            if not r["external"] or not xs:
+                continue
+            x0 = min(xs, key=lambda x: XRANK.index(x.status))
+            r["x"] = {"status": x0.status, "law": x0.law,
+                      **({"doc": x0.cited.bbbs, "title": x0.cited.title,
+                          "effective": x0.cited.effective or x0.cited.published,
+                          "newer": (x0.cited.effective or x0.cited.published) > e.published} if x0.cited else {}),
+                      **({"key": akey(x0.target.a, x0.target.s), "targets": [_target_dict(x.target) for x in xs]}
+                         if x0.target else {})}
     return {"id": e.bbbs, "title": e.title, "group": e.group, "category": e.category, "issuer": e.issuer,
             "published": e.published, "effective": e.effective, "status": e.status,
             "checked": rs is not None, "tables": off.tables, "preamble": off.preamble, "appendix": off.appendix,
-            "lean": {"ns": lean["ns"], "file": lean_file, "dir": lean_dir, "theorems": lean["theorems"]},
+            "lean": {"ns": lean["ns"], "file": lean_file, "dir": lean_dir, "theorems": lean["theorems"],
+                     "cross": cross},
+            "citedBy": cited_by or {},
             "tree": law["tree"], "articles": law["articles"]}
 
 
@@ -145,17 +178,32 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     # 条文页：每份文件一个 JSON
     if (pub / "docs").exists():
         shutil.rmtree(pub / "docs")
+    # 其他文件引用了这份文件的哪一条：{被引编号: {条: [[引用方编号, 引用方的条, 原文, 结果]]}}
+    cited_by: dict = defaultdict(lambda: defaultdict(list))
+    for b, xs in web["cross"].items():
+        seen = set()
+        for x in xs:
+            if x.status not in ("ok", "missing"):
+                continue
+            r = x.ref
+            k = (x.cited.bbbs, akey(x.target.a, x.target.s), r.from_article, r.from_suffix, r.from_para, r.from_item, r.start)
+            if k in seen:
+                continue
+            seen.add(k)
+            cited_by[x.cited.bbbs][k[1]].append([b, akey(r.from_article, r.from_suffix), r.text, x.status])
     for e, off in web["all"]:
         d, rs = web["lean_refs"][e.bbbs]
         lean = web["lean_docs"][e.bbbs]
+        extra = {"xrefs": web["cross"].get(e.bbbs), "cited_by": cited_by.get(e.bbbs),
+                 "cross": web.get("cross_modules", {}).get(e.bbbs)}
         if e.bbbs in modeled:
             law, lean_dir = modeled[e.bbbs]
             ns = lean["ns"]
             lean = {"ns": ns, "theorems": [t[len(ns) + 1:] for t in web["theorems"] if t.startswith(ns + ".")]}
-            _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, None, lean_dir, law))
+            _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, None, lean_dir, law, **extra))
         else:
             f = lean["ns"].replace(".", "/") + ".lean"
-            _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, f, None))
+            _dump(pub / "docs" / f"{e.bbbs}.json", doc_json(e, off, d, rs, lean, f, None, **extra))
     _dump(src / "civil-code-graph.json", graph_json(cc_law))
     # 首页弧线图点开时要看的条文：引用的出处，以及单条或五条以内的被引范围
     need = set()
@@ -212,7 +260,38 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
                  "repealedOn": web["repeal_dates"].get(r["title"].replace("中华人民共和国", ""), ("", ""))[0],
                  "repealedBy": web["repeal_dates"].get(r["title"].replace("中华人民共和国", ""), ("", ""))[1]}
                 for r in repealed_laws]
-    _dump(src / "findings.json", {"refFaults": ref_faults, "structureFaults": struct, "anomalies": anomalies})
+    # 法律之间的引用：在被引法律现行文本里找不到的
+    cross = []
+    entries = {e.bbbs: e for e, _ in web["all"]}
+    for b, xs in web["cross"].items():
+        e = entries[b]
+        for x in xs:
+            if x.status != "missing":
+                continue
+            r, c = x.ref, web["lean_refs"][x.cited.bbbs][0]
+            nums = [a.num for a in c.articles if not a.suffix]
+            cross.append({"id": b, "doc": e.title, "group": e.group, "published": e.published,
+                          "key": akey(r.from_article, r.from_suffix),
+                          "label": label(next(a for a in web["lean_refs"][b][0].articles
+                                              if (a.num, a.suffix) == (r.from_article, r.from_suffix))),
+                          "text": r.text, "law": x.law, "citedId": x.cited.bbbs, "cited": x.cited.title,
+                          "citedEffective": x.cited.effective or x.cited.published,
+                          "newer": (x.cited.effective or x.cited.published) > e.published,
+                          "target": _target_dict(x.target), "citedShape": c.shapes.get((x.target.a, x.target.s)),
+                          "citedMax": max(nums) if nums else 0})
+    # 首页举的例子：找不到的最多的那份文件里的第一处
+    example = None
+    most = Counter(m["id"] for m in cross).most_common(1)
+    ex = next(m for m in cross if m["id"] == most[0][0]) if most else None
+    if ex:
+        dj = json.loads((pub / "docs" / f"{ex['id']}.json").read_text(encoding="utf-8"))
+        cj = json.loads((pub / "docs" / f"{ex['citedId']}.json").read_text(encoding="utf-8"))
+        art = next(a for a in dj["articles"] if akey(a["n"], a["s"]) == ex["key"])
+        cart = next((a for a in cj["articles"] if (a["n"], a["s"]) == (ex["target"]["a"], ex["target"].get("s", 0))), None)
+        example = {**ex, "count": most[0][1], "article": {k: art[k] for k in ("n", "s", "label", "paras", "refs")},
+                   "citedArticle": cart and {k: cart[k] for k in ("n", "s", "label", "paras")}}
+    _dump(src / "findings.json", {"refFaults": ref_faults, "structureFaults": struct, "anomalies": anomalies,
+                                  "crossMissing": cross, "crossExample": example})
     _dump(src / "repealed.json", {"laws": repealed, "citations": hits})
     _dump(src / "lawrefbook.json", {"catalogue": summary["lawrefbook_vs_official_catalogue"],
                                     "texts": [dict(zip(["law", "article", "para", "item", "lrb", "official", "diff"], r))
@@ -241,7 +320,13 @@ def export_web(root: Path, web: dict, summary: dict, cc_law: dict, labor_law: di
     audit = (root / "Audit.lean").read_text(encoding="utf-8")
     thms = [l.split()[-1] for l in audit.splitlines() if l.startswith("#print axioms ")]
     # 全语料模块太多，网站上按定理种类计数
-    lean["theorems"] = [t for t in thms if not t.startswith("LeanLawCn.Corpus.")]
+    lean["theorems"] = [t for t in thms if not t.startswith(("LeanLawCn.Corpus.", "LeanLawCn.CrossRefs."))]
+    xk = defaultdict(int)
+    for t in thms:
+        if t.startswith("LeanLawCn.CrossRefs."):
+            name = t.rsplit(".", 1)[1]
+            xk[next(k for k in ("missing_none", "missing_quoted", "found", "quoted") if name.endswith("_" + k))] += 1
+    lean["cross"] = {"total": sum(xk.values()), "modules": len(web.get("cross_modules", {})), "byKind": dict(xk)}
     corpus = [t for t in thms if t.startswith("LeanLawCn.Corpus.")]
     kinds = defaultdict(int)
     for t in corpus:

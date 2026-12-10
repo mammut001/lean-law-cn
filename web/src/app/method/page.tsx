@@ -17,6 +17,13 @@ const CORPUS_KINDS: [string, string][] = [
   ["faults_quoted", "这些引用的文字也出自原文"],
 ]
 
+const CROSS_KINDS: [string, string][] = [
+  ["found", "引用的条款在被引法律的现行文本里找得到"],
+  ["quoted", "这些引用文字都出自引用方原文"],
+  ["missing_none", "找不到的确实找不到"],
+  ["missing_quoted", "这些引用文字也出自原文"],
+]
+
 const H2 = ({ children }: { children: React.ReactNode }) => (
   <h2 className="font-serif text-[1.5rem] font-bold text-ink">{children}</h2>
 )
@@ -97,7 +104,7 @@ export default function MethodPage() {
       </section>
 
       <section className="space-y-6">
-        <H2>全部 {fmt(thms.length + lean.corpus.total)} 条定理</H2>
+        <H2>全部 {fmt(thms.length + lean.corpus.total + lean.cross.total)} 条定理</H2>
         <div className="max-w-[42rem] space-y-3">
           <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
             全语料除民法典、劳动合同法以外的 {fmt(lean.corpus.modules)} 份文件，每份一个模块，在{" "}
@@ -115,6 +122,27 @@ export default function MethodPage() {
                   <td className="py-1.5 pr-4 text-ink-2">{text}</td>
                   <td className="py-1.5 text-right text-ink tabular-nums">
                     {fmt(lean.corpus.byKind[k as keyof typeof lean.corpus.byKind] ?? 0)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
+            法律之间的引用另放在{" "}
+            <a className="underline underline-offset-4" href={leanFile("LeanLawCn/CrossRefs")}>
+              LeanLawCn/CrossRefs
+            </a>
+            ，每份引用方文件一个模块（{fmt(lean.cross.modules)} 个），导入引用方和被引方的模块，按被引法律分组，一共{" "}
+            {fmt(lean.cross.total)} 条：
+          </p>
+          <table className="w-full text-[0.9375rem]">
+            <tbody>
+              {CROSS_KINDS.filter(([k]) => k in lean.cross.byKind).map(([k, text]) => (
+                <tr key={k} className="border-b border-rule">
+                  <td className="py-1.5 pr-4 font-mono text-[0.8125rem] text-ink">to_…_{k}</td>
+                  <td className="py-1.5 pr-4 text-ink-2">{text}</td>
+                  <td className="py-1.5 text-right text-ink tabular-nums">
+                    {fmt(lean.cross.byKind[k as keyof typeof lean.cross.byKind] ?? 0)}
                   </td>
                 </tr>
               ))}

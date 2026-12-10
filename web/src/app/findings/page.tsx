@@ -3,6 +3,8 @@ import findings from "@/data/findings.json"
 import repealed from "@/data/repealed.json"
 import lrb from "@/data/lawrefbook.json"
 import type { Citation, RepealedLaw } from "@/lib/types"
+import summary from "@/data/summary.json"
+import type { CrossMissing } from "./cross-tab"
 import { FindingsTabs } from "./findings-tabs"
 
 export const metadata: Metadata = { title: "发现" }
@@ -22,6 +24,8 @@ export default function FindingsPage() {
         citations={repealed.citations as Citation[]}
         laws={repealed.laws as RepealedLaw[]}
         lrbTexts={lrb.texts}
+        crossMissing={findings.crossMissing as CrossMissing[]}
+        crossSummary={summary.cross_law}
       />
     </div>
   )
