@@ -56,22 +56,22 @@ theorem twiceSeverance_mono (wage avg : Nat) {m n : Nat} (h : m ≤ n) :
   apply Nat.mul_le_mul (Nat.le_refl _)
   have hm := halfMonths_mono h
   by_cases hc : 3 * avg < wage
-  · simp only [if_pos hc, Nat.min_def]
+  · simp only [hc, ↓reduceIte, Nat.min_def]
     split <;> split <;> omega
-  · simp only [if_neg hc]
+  · simp only [hc, ↓reduceIte]
     exact hm
 
 /-- 封顶：高收入者的经济补偿最多是当地月平均工资的 36 倍（三倍 × 十二年）。 -/
 theorem severance_cap (wage avg months : Nat) (hc : 3 * avg < wage) :
     twiceSeverance wage avg months ≤ 2 * (36 * avg) := by
   unfold twiceSeverance base units
-  simp only [if_pos hc]
+  simp only [hc, ↓reduceIte]
   exact Nat.le_trans (Nat.mul_le_mul (Nat.le_refl _) (Nat.min_le_right _ _)) (by omega)
 
 /-- 不超过三倍的，就是"月工资 × 折算份数"，与当地平均工资无关。 -/
 theorem severance_regular (wage avg months : Nat) (hc : ¬ 3 * avg < wage) :
     twiceSeverance wage avg months = wage * halfMonths months := by
   unfold twiceSeverance base units
-  simp only [if_neg hc]
+  simp only [hc, ↓reduceIte]
 
 end LeanLawCn.Severance
