@@ -1,4 +1,7 @@
-"""从 LawRefBook 语料生成 Lean 结构层和检查结果。
+"""生成 Lean 结构层和检查结果。
+
+民法典、劳动合同法的条文来自国家法律法规数据库的官方 docx（sources/flk/，见 manifest.json）；
+全语料检查仍用 LawRefBook 快照，并把两部法律的 LawRefBook 文本和官方文本逐条对比。
 
 用法：
     python3 -I tools/build.py <LawRefBook 法律文本解压目录>
@@ -17,6 +20,7 @@
 from __future__ import annotations
 
 import csv
+import difflib
 import json
 import sys
 from collections import Counter, defaultdict
@@ -28,6 +32,7 @@ ROOT = HERE.parent
 
 from cnlaw.civil_code import CivilCode, BOOK_COUNT  # noqa: E402
 from cnlaw.corpus import catalogue, Doc  # noqa: E402
+from cnlaw.official import load as load_official  # noqa: E402
 from cnlaw.parse import Article  # noqa: E402
 from cnlaw.repealed import scan_text  # noqa: E402
 from cnlaw.refs import Ref, as_dict, art_id  # noqa: E402
@@ -105,7 +110,7 @@ def emit_ref(r: Ref, piece: int) -> str:
 
 
 def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list[Article], list[str]]],
-             refs: list[Ref], book_of: dict, n_books: int, sections: dict) -> dict:
+             refs: list[Ref], book_of: dict, n_books: int, sections: dict, source: str) -> dict:
     """books: [(Lean 模块名, 标题, 条文, 路径前缀)]。生成 Text/Skeleton/Refs 三层。"""
     internal = [r for r in refs if r.kind != "external"]
     by_art = defaultdict(list)
@@ -115,7 +120,8 @@ def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list
     mods = []
     for mod, sub, arts, prefix in books:
         lines = [HEADER, "import LeanLawCn.Kernel\n", f"namespace LeanLawCn.{ns}\n",
-                 f"/-! # {title}{' · ' + sub if sub else ''}（第{arts[0].label}条至第{arts[-1].label}条） -/\n"]
+                 f"/-! # {title}{' · ' + sub if sub else ''}（第{arts[0].label}条至第{arts[-1].label}条）\n\n"
+                 f"文本来源：{source} -/\n"]
         for a in arts:
             path = " / ".join([p for p in [*prefix, *a.path] if p])
             code, idx = emit_article(a, path, by_art[(a.num, a.suffix)])
@@ -185,7 +191,7 @@ def emit_law(ns: str, outdir: Path, title: str, books: list[tuple[str, str, list
 
 # ------------------------------------------------------------------ 民法典
 
-def gen_civil_code(cc: CivilCode) -> dict:
+def gen_civil_code(cc: CivilCode, source: str) -> dict:
     refs = cc.refs()
     books = []
     book_of = {}
@@ -194,7 +200,7 @@ def gen_civil_code(cc: CivilCode) -> dict:
         for a in book.articles:
             book_of[(a.num, a.suffix)] = mod
     stats = emit_law("CivilCode", ROOT / "LeanLawCn" / "CivilCode", "民法典", books, refs, book_of,
-                     BOOK_COUNT, cc.sections)
+                     BOOK_COUNT, cc.sections, source)
     bad = [r for r in refs if r.kind != "external" and not cc.check(r)]
     with open(ROOT / "results" / "civil_code_refs.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -208,13 +214,61 @@ def gen_civil_code(cc: CivilCode) -> dict:
 
 # ------------------------------------------------------------------ 单文件法律（劳动合同法）
 
-def gen_single_law(doc: Doc, ns: str, title: str) -> dict:
+def gen_single_law(doc: Doc, ns: str, title: str, source: str) -> dict:
     refs = doc.refs()
     book_of = {(a.num, a.suffix): "AllArticles" for a in doc.articles}
     books = [("AllArticles", "", doc.articles, [])]
-    stats = emit_law(ns, ROOT / "LeanLawCn" / ns, title, books, refs, book_of, doc.n_books, doc.sections)
+    stats = emit_law(ns, ROOT / "LeanLawCn" / ns, title, books, refs, book_of, doc.n_books, doc.sections, source)
     bad = [r for r in refs if r.kind != "external" and not doc.check(r)]
     return {**stats, "references": len(refs), "unresolved": len(bad), "unextracted": len(doc.leftovers(refs))}
+
+
+# ------------------------------------------------------------------ 官方文本 vs LawRefBook
+
+def _segments(a: Article) -> list[tuple[int, int, str]]:
+    out = []
+    for k, p in enumerate(a.paras, 1):
+        out.append((k, 0, p.text))
+        out += [(k, j, it) for j, it in enumerate(p.items, 1)]
+    return out
+
+
+def _describe(old: str, new: str) -> str:
+    ops = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
+    return "；".join(f"{t}：{old[i1:i2]!r} → {new[j1:j2]!r}" for t, i1, i2, j1, j2 in ops if t != "equal")
+
+
+def compare_texts(name: str, official: list[Article], lrb: list[Article],
+                  off_heads: list[str], lrb_heads: list[str], rows: list) -> dict:
+    """逐条、逐款、逐项比较；返回统计，差异追加到 rows。"""
+    by_key = {(a.num, a.suffix): a for a in lrb}
+    stats = Counter(articles=len(official))
+    for a in official:
+        b = by_key.pop((a.num, a.suffix), None)
+        if b is None:
+            rows.append([name, a.label, "", "", "", "（语料缺这一条）", "缺条"])
+            stats["missing_in_lawrefbook"] += 1
+            continue
+        if a.shape != b.shape:
+            rows.append([name, a.label, "", "", str(b.shape), str(a.shape), "款项结构不同"])
+            stats["shape_differences"] += 1
+            continue
+        changed = False
+        for (k, j, t_off), (_, _, t_lrb) in zip(_segments(a), _segments(b)):
+            if t_off != t_lrb:
+                rows.append([name, a.label, k, j, t_lrb, t_off, _describe(t_lrb, t_off)])
+                stats["differing_segments"] += 1
+                changed = True
+        stats["differing_articles"] += changed
+    for b in by_key.values():
+        rows.append([name, b.label, "", "", "（官方文本没有这一条）", "", "多条"])
+        stats["extra_in_lawrefbook"] += 1
+    stats["heading_differences"] = sum(x != y for x, y in zip(off_heads, lrb_heads)) + abs(len(off_heads) - len(lrb_heads))
+    return dict(stats)
+
+
+def headings(books) -> list[str]:
+    return [h for b in books for _, h in b.headings]
 
 
 # ------------------------------------------------------------------ 全语料
@@ -306,13 +360,40 @@ def gen_audit() -> None:
 def main() -> None:
     src = Path(sys.argv[1])
     (ROOT / "results").mkdir(exist_ok=True)
-    cc = CivilCode(src / "民法典")
-    labor = next(c for c in catalogue(src) if c.name == "劳动合同法" and not c.expired)
+    official = load_official(ROOT / "sources" / "flk")
+    cc_meta, cc_off = official["中华人民共和国民法典"]
+    lab_meta, lab_off = official["中华人民共和国劳动合同法"]
+    cc_src = f"国家法律法规数据库，{cc_meta['published']} 公布，{cc_meta['effective']} 施行（sources/flk/{cc_meta['file']}）"
+    lab_src = f"国家法律法规数据库，{lab_meta['published']} 修正，{lab_meta['effective']} 施行（sources/flk/{lab_meta['file']}）"
+    cc = CivilCode(cc_off.books)
+    labor = Doc(lab_off.books[0])
+
+    # 同两部法律的 LawRefBook 文本逐条对比
+    cc_lrb = CivilCode.from_folder(src / "民法典")
+    lab_file = next(c for c in catalogue(src) if c.name == "劳动合同法" and not c.expired)
+    lab_lrb = Doc(lab_file.path)
+    rows: list = []
+    diff = {
+        "民法典": compare_texts("民法典", cc.articles, cc_lrb.articles, headings(b for _, _, b in cc.books),
+                             headings(b for _, _, b in cc_lrb.books), rows),
+        "劳动合同法": compare_texts("劳动合同法", labor.articles, lab_lrb.articles, headings([labor.raw]),
+                               headings([lab_lrb.raw]), rows),
+    }
+    with open(ROOT / "results" / "official_vs_lawrefbook.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["法律", "条", "款", "项", "LawRefBook 文本", "官方文本", "差异"])
+        w.writerows(rows)
+
     summary = {
-        "source": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
-        "civil_code": gen_civil_code(cc),
-        "labor_contract_law": {"version": labor.publish,
-                               **gen_single_law(Doc(labor.path), "LaborContractLaw", "劳动合同法")},
+        "sources": {
+            "civil_code": {k: cc_meta[k] for k in ("title", "published", "effective", "status", "sha256")},
+            "labor_contract_law": {k: lab_meta[k] for k in ("title", "published", "effective", "status", "sha256")},
+            "official_retrieved": "2026-12-10",
+            "corpus": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
+        },
+        "civil_code": gen_civil_code(cc, cc_src),
+        "labor_contract_law": gen_single_law(labor, "LaborContractLaw", "劳动合同法", lab_src),
+        "official_vs_lawrefbook": diff,
         "corpus": gen_corpus(src),
     }
     gen_audit()

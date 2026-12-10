@@ -1,0 +1,33 @@
+{
+  "source": "国家法律法规数据库 flk.npc.gov.cn，详情页“下载”（WPS 版本，docx）",
+  "retrieved": "2026-12-10",
+  "note": "时效性按数据库详情页标注；下载后未做任何修改。重新下载：python3 -I tools/fetch_flk.py",
+  "laws": [
+    {
+      "title": "中华人民共和国民法典",
+      "file": "中华人民共和国民法典_20200528.docx",
+      "bbbs": "ff808081729d1efe01729d50b5c500bf",
+      "detail_url": "https://flk.npc.gov.cn/detail?title=%E4%B8%AD%E5%8D%8E%E4%BA%BA%E6%B0%91%E5%85%B1%E5%92%8C%E5%9B%BD%E6%B0%91%E6%B3%95%E5%85%B8&id=ff808081729d1efe01729d50b5c500bf",
+      "category": "法律",
+      "issuer": "全国人民代表大会",
+      "published": "2020-05-28",
+      "effective": "2021-01-01",
+      "status": "有效",
+      "oss_word_path": "prod/20200528/827f65fcb68f40cb941eed996c5212b0.docx",
+      "sha256": "6926a597a66c5aad4803591ce9a51a8eebe847260f5ba2805210b608ded78353"
+    },
+    {
+      "title": "中华人民共和国劳动合同法",
+      "file": "中华人民共和国劳动合同法_20121228.docx",
+      "bbbs": "2c909fdd678bf17901678bf74d7106b3",
+      "detail_url": "https://flk.npc.gov.cn/detail?title=%E4%B8%AD%E5%8D%8E%E4%BA%BA%E6%B0%91%E5%85%B1%E5%92%8C%E5%9B%BD%E5%8A%B3%E5%8A%A8%E5%90%88%E5%90%8C%E6%B3%95&id=2c909fdd678bf17901678bf74d7106b3",
+      "category": "法律",
+      "issuer": "全国人民代表大会常务委员会",
+      "published": "2012-12-28",
+      "effective": "2013-07-01",
+      "status": "有效",
+      "oss_word_path": "prod/20121228/bcbdeec6713449bf8845ea406159ce4d.docx",
+      "sha256": "ede08615cfea42f23c6650c852cd5a3a7641bd176c12b2d34428cce5822938dc"
+    }
+  ]
+}

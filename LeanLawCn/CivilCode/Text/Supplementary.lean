@@ -4,7 +4,9 @@ import LeanLawCn.Kernel
 
 namespace LeanLawCn.CivilCode
 
-/-! # 民法典 · 附则（第1259条至第1260条） -/
+/-! # 民法典 · 附则（第1259条至第1260条）
+
+文本来源：国家法律法规数据库，2020-05-28 公布，2021-01-01 施行（sources/flk/中华人民共和国民法典_20200528.docx） -/
 
 /-- 第1259条 -/
 def a1259 : Article :=

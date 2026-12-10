@@ -8,6 +8,7 @@
 现在做了四件事：
 
 1. **民法典和劳动合同法全文结构化**：民法典 1260 条、劳动合同法 98 条，每条是一个 Lean 值。
+   条文直接取自国家法律法规数据库下载的官方文本（`sources/flk/`）。
    两部法律的全部内部引用（民法典 152 处、劳动合同法 38 处）都写成数据，Lean 内核检查两件事：
    引用的目标都存在；引用的文字确实是出处那一款（或项）原文中的一片。
 2. **全语料引用检查**：用同一套抽取器检查 937 部法律和行政法规的 7405 处内部引用和条号。
@@ -15,8 +16,8 @@
 4. **两个可计算条文**：《劳动合同法》第四十七条（经济补偿）和《民法典》第一千一百二十七条（法定继承顺序），
    给出定义和证明过的性质，并用定理把模型和条文原文绑在一起。
 
-> **English summary.** Chinese law in Lean 4. The full Civil Code (1,260 articles) and the Labor Contract Law (98 articles)
-> are encoded as Lean values; every internal cross-reference (152 + 38) is kernel-checked both to resolve and to be quoted
+> **English summary.** Chinese law in Lean 4. The full Civil Code (1,260 articles) and the Labor Contract Law (98 articles),
+> taken from the official Word files of the National Database of Laws and Regulations, are encoded as Lean values; every internal cross-reference (152 + 38) is kernel-checked both to resolve and to be quoted
 > verbatim from its source paragraph. The same extractor checks 7,405 references across 937 national laws and
 > administrative regulations. Findings were re-checked against the official National Database of Laws and Regulations
 > (flk.npc.gov.cn) on 2026-12-10. Two computable provisions (severance pay; order of intestate succession) come with proved
@@ -37,8 +38,23 @@
 
 ## 对照国家法律法规数据库核实（2026-12-10）
 
-语料（LawRefBook）是 2025 年 4 月的快照，不是官方文本。下面每一条都拿到国家法律法规数据库的现行版本上核对过，
-明细在 `results/official_*.csv`。
+### 民法典、劳动合同法：改用官方文本
+
+两部法律的 Lean 文本现在由国家法律法规数据库详情页"下载"给出的 Word 文件生成，文件原样放在
+[`sources/flk/`](sources/flk/)，版本、日期和 SHA-256 记在 `manifest.json`，生成器读入前会先校验。
+
+| 法律 | 官方版本 | 与 LawRefBook 语料对比 |
+|---|---|---|
+| 民法典 | 2020-05-28 公布，2021-01-01 施行，有效 | 1260 条的文字、款项结构和全部编章节标题**完全一致** |
+| 劳动合同法 | 2012-12-28 修正，2013-07-01 施行，有效 | 15 条共 16 处不同，**全是标点**：语料把全角冒号"："录成了半角":"；没有文字差异 |
+
+逐处差异在 `results/official_vs_lawrefbook.csv`。引用数量、定理和结论都没有变化。
+重新下载并核对：`python3 -I tools/fetch_flk.py`。
+
+### 其他文件
+
+全语料检查用的仍是 LawRefBook（2025 年 4 月的快照，不是官方文本）。下面每一条都拿到国家法律法规数据库的
+现行版本上核对过，明细在 `results/official_check_*.csv`、`results/official_fulltext_*.csv`。
 
 ### 引用问题和条号缺失
 
@@ -119,7 +135,8 @@ LeanLawCn/
   Computable/Severance.lean       手写：劳动合同法第四十七条，经济补偿
   Computable/Succession.lean      手写：民法典第一千一百二十七条、第一千一百二十九条，法定继承顺序
 Audit.lean                        生成：打印每一条定理用到的公理
-tools/                            Python：解析、引用抽取、扫描、生成 Lean
+sources/flk/                      国家法律法规数据库下载的官方 docx 和 manifest.json（版本、日期、SHA-256）
+tools/                            Python：解析（含官方 docx）、引用抽取、扫描、生成 Lean
 results/                          检查结果和官方核实结果（CSV / JSON）
 ```
 
@@ -152,17 +169,20 @@ python3 -I tools/unzip_laws.py LawRefBook/laws.zip data/laws    # 处理压缩�
 python3 -I tools/build.py data/laws
 ```
 
+民法典和劳动合同法读的是 `sources/flk/` 里的官方文件，LawRefBook 只用于全语料检查和对比。
+`python3 -I tools/fetch_flk.py` 重新从数据库下载这两个文件，和仓库里的比 SHA-256。
+
 ## 数据来源与许可
 
-法律文本来自 [LawRefBook](https://github.com/RanKKI/LawRefBook) 整理的语料（`laws.zip`，元数据更新于 2025-04-19），
-其许可证见 [`third_party/LawRefBook-LICENSE`](third_party/LawRefBook-LICENSE)。
-民法典（2020-05-28）和劳动合同法（2012-12-28）的版本与国家法律法规数据库中的现行版本一致；
-语料里其他文件的版本可能已经过时，见上面的核实结果。
+民法典和劳动合同法的文本来自[国家法律法规数据库](https://flk.npc.gov.cn)（2026-12-10 下载，见 `sources/flk/manifest.json`）。
+全语料检查用 [LawRefBook](https://github.com/RanKKI/LawRefBook) 整理的语料（`laws.zip`，元数据更新于 2025-04-19；
+它的文本也取自国家法律法规数据库），其许可证见 [`third_party/LawRefBook-LICENSE`](third_party/LawRefBook-LICENSE)。
+语料里有些文件的版本已经过时，见上面的核实结果。
 根据《著作权法》第五条，法律、法规及其官方译文不适用著作权保护。
 
 ## 下一步
 
-- 改从国家法律法规数据库取现行文本，替换过时的语料
+- 全语料也改用国家法律法规数据库的现行文本（目前只有民法典和劳动合同法）
 - 把全语料（不只是有问题的文件）都生成 Lean 骨架和引用定理
 - 法律之间的引用（"依照《刑法》第X条"）：检查被引法律中确有该条
 - 上位法、下位法的层级检查（《立法法》）

@@ -47,8 +47,8 @@ def catalogue(root: Path) -> list[LawFile]:
 class Doc:
     """单个文件里的一部法律（编 / 章 / 节 / 条 / 款 / 项）。"""
 
-    def __init__(self, path: Path):
-        self.raw: Book = parse_file(path)
+    def __init__(self, src: Path | Book):
+        self.raw: Book = src if isinstance(src, Book) else parse_file(src)
         self.articles: list[Article] = self.raw.articles
         self.sections: dict[tuple[int, int], int] = {}
         bk, ch = 1, None

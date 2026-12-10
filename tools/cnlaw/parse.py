@@ -1,4 +1,4 @@
-"""解析中国法律 Markdown 文本（LawRefBook 格式）为结构化数据。
+"""解析中国法律 Markdown 文本（LawRefBook 格式；官方 docx 先由 official.py 转成同样的格式）为结构化数据。
 
 结构层级：编（文件）/ 分编 / 章 / 节 —— 条 —— 款 —— 项。
 款：条文下每个非"项"段落；项：以"（一）"等开头的段落，归属于它前面最近的款。
@@ -110,7 +110,11 @@ def normalize_heading(text: str) -> str:
 
 
 def parse_file(path: Path) -> Book:
-    lines = _split_embedded(path.read_text(encoding="utf-8").splitlines())
+    return parse_text(path.read_text(encoding="utf-8"), path.name)
+
+
+def parse_text(text: str, name: str) -> Book:
+    lines = _split_embedded(text.splitlines())
     try:
         end = next(i for i, l in enumerate(lines) if "INFO END" in l)
     except StopIteration:
@@ -118,7 +122,7 @@ def parse_file(path: Path) -> Book:
     head = [l.strip() for l in lines[: end if end >= 0 else 0] if l.strip()]
     titles = [h.lstrip("#").strip() for h in head if h.startswith("#")]
     meta = [h for h in head if not h.startswith("#") and not h.startswith("<!--")]
-    title = titles[0] if titles else path.stem
+    title = titles[0] if titles else Path(name).stem
     subtitle = titles[1] if len(titles) > 1 else ""
 
     stack: dict[int, str] = {}
@@ -145,7 +149,7 @@ def parse_file(path: Path) -> Book:
             num = cn2int(m.group(1))
             suffix = cn2int(m.group(2)) if m.group(2) else 0
             path_ = [stack[k] for k in sorted(stack)]
-            cur = Article(num, suffix, path_, [Para(m.group(3).strip())], path.name)
+            cur = Article(num, suffix, path_, [Para(m.group(3).strip())], name)
             articles.append(cur)
             continue
         if cur is None:
@@ -159,7 +163,7 @@ def parse_file(path: Path) -> Book:
                 cur.paras[-1].text += "\n" + line
         else:
             cur.paras.append(Para(line))
-    return Book(title, subtitle, meta, headings, articles, path.name)
+    return Book(title, subtitle, meta, headings, articles, name)
 
 
 def chapters_of(book: Book) -> list[tuple[str, int, list[int]]]:

@@ -1,5 +1,22 @@
 {
-  "source": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
+  "sources": {
+    "civil_code": {
+      "title": "中华人民共和国民法典",
+      "published": "2020-05-28",
+      "effective": "2021-01-01",
+      "status": "有效",
+      "sha256": "6926a597a66c5aad4803591ce9a51a8eebe847260f5ba2805210b608ded78353"
+    },
+    "labor_contract_law": {
+      "title": "中华人民共和国劳动合同法",
+      "published": "2012-12-28",
+      "effective": "2013-07-01",
+      "status": "有效",
+      "sha256": "ede08615cfea42f23c6650c852cd5a3a7641bd176c12b2d34428cce5822938dc"
+    },
+    "official_retrieved": "2026-12-10",
+    "corpus": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）"
+  },
   "civil_code": {
     "articles": 1260,
     "paragraphs": 1752,
@@ -20,7 +37,6 @@
     "unextracted": 0
   },
   "labor_contract_law": {
-    "version": "2012-12-28",
     "articles": 98,
     "paragraphs": 152,
     "items": 80,
@@ -34,6 +50,19 @@
     "references": 38,
     "unresolved": 0,
     "unextracted": 0
+  },
+  "official_vs_lawrefbook": {
+    "民法典": {
+      "articles": 1260,
+      "differing_articles": 0,
+      "heading_differences": 0
+    },
+    "劳动合同法": {
+      "articles": 98,
+      "differing_articles": 15,
+      "differing_segments": 16,
+      "heading_differences": 0
+    }
   },
   "corpus": {
     "documents": 937,
