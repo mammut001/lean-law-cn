@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import lean from "@/data/lean-sources.json"
+import summary from "@/data/summary.json"
 import { LeanCode, pickDecls } from "@/components/lean-code"
 import { Seal } from "@/components/seal"
 import { Basis } from "@/components/section"
@@ -181,7 +182,25 @@ export default function MethodPage() {
               ))}
             </tbody>
           </table>
-          <p className="text-[0.9375rem] text-ink-2">民法典、劳动合同法按编拆得更细，另外还有两个手写的可计算模块：</p>
+          <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
+            旧版本大多是数据库里标为“已修改”的版本。数据库没有的：刑法只有 2009 年的版本和现行版本，修正案却都在，
+            于是从 1997 年的文本起依次用上各次修正案，推出 {summary.cross_law_versions.criminal_versions} 版；推到 2021 年的那一版和数据库现行文本逐条比，
+            <a className="underline underline-offset-4" href={leanFile("LeanLawCn/History/CriminalLaw.lean")}>
+              LeanLawCn/History/CriminalLaw.lean
+            </a>{" "}
+            证明 504 条一字不差、第一百九十条差一个逗号，并证明数据库的现行文本没有并入修正案（十二）。
+            其余 {summary.cross_law_versions.npc_versions} 份取自中国人大网保存的常委会公报和法律文献。
+          </p>
+          <p className="text-[0.9375rem] leading-[1.85] text-ink-2">
+            上位法和下位法在{" "}
+            <a className="underline underline-offset-4" href={leanFile("LeanLawCn/Hierarchy.lean")}>
+              LeanLawCn/Hierarchy.lean
+            </a>
+            ：每一处“根据《X》……制定本……”记成一条 <code className="font-mono text-[0.8125rem]">Basis</code>（本文件、位置、原文三段、依据），
+            定理证明依据的写法出自那一款原文、位阶不低于本文件、上位法现行版本比本文件晚公布的有多少处。
+            依据是否废止按数据库目录认定，不在 Lean 里。
+          </p>
+          <p className="text-[0.9375rem] text-ink-2">民法典、劳动合同法按编拆得更细，另外还有几个手写的可计算模块：</p>
         </div>
         <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
           {[...byModule.entries()].map(([mod, names]) => (
@@ -206,7 +225,7 @@ export default function MethodPage() {
         <LeanCode code={`git clone ${REPO}\ncd lean-law-cn\nlake build`} />
         <p className="text-[0.9375rem] text-ink-2">从官方文本重新生成全部 Lean 文件和结果：</p>
         <LeanCode
-          code={`python3 -I tools/fetch_flk.py --corpus data/flk     # 按清单下载约 1700 份官方 docx\npython3 -I tools/build.py --flk data/flk --lawrefbook data/laws`}
+          code={`python3 -I tools/fetch_flk.py --corpus data/flk            # 按清单下载约 1700 份官方 docx\npython3 -I tools/fetch_flk.py --history data/flk-history  # 被引法律的旧版本\npython3 -I tools/fetch_npc.py data/npc                     # 数据库没有的旧版本（中国人大网）\npython3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/flk-history --npc data/npc`}
         />
         <p className="text-[0.9375rem] text-ink-2">
           民法典、劳动合同法的官方文件在仓库的 sources/flk 目录；全语料的清单 corpus.json 记着每份的版本和 SHA-256，生成前逐份校验。

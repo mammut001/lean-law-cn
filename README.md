@@ -5,44 +5,52 @@
 把中国法律写成 Lean 4 代码，让证明检查器检查法律文本"对自己说的话"是否成立：
 被引用的条、款、项是否存在，引用文字是否真出自原文，条号是否连续，以及一些可以计算的条文是否具有我们期望的性质。
 
-全部文本都来自[国家法律法规数据库](https://flk.npc.gov.cn)的官方文件（2026-12-10 下载）。现在做了四件事：
+全部文本都来自[国家法律法规数据库](https://flk.npc.gov.cn)的官方文件（2026-12-10 下载）；数据库没收的少数旧版本，
+刑法由修正案推出，其余取自中国人大网。现在做了这些事：
 
 1. **民法典和劳动合同法全文结构化**：民法典 1260 条、劳动合同法 98 条，每条是一个 Lean 值。
    两部法律的全部内部引用（民法典 152 处、劳动合同法 38 处）都写成数据，Lean 内核检查两件事：
    引用的目标都存在；引用的文字确实是出处那一款（或项）原文中的一片。
 2. **全语料写进 Lean**：数据库里现行的国家层面文件 1713 份（宪法、法律、法律解释、有关决定、行政法规、
-   监察法规、司法解释），每份一个 Lean 模块，里面是官方全文和 `doc : Doc`。有条文的 1255 份另有骨架和定理：
-   骨架就是从全文数出来的，条号连续（或者缺了哪几条）；其中 1246 份检查内部引用，9168 处里内核证明
+   监察法规、司法解释），每份一个 Lean 模块，里面是官方全文（连同 Word 里的表格）和 `doc : Doc`。有条文的 1255 份另有骨架和定理：
+   骨架就是从全文数出来的，条号连续（或者缺了哪几条）；其中 1246 份检查内部引用，9223 处里内核证明
    只有 1 处找不到目标，其余全都找得到、引用文字都出自原文。
    另外扫描现行文件里对整部废止的法律的引用（这一项是程序发现，没写成定理）。
 3. **法律之间的引用**："依照刑法第二十条""《中华人民共和国民事诉讼法》第一百二十二条第一款"。认出被引的是哪部法律、
-   哪一条（款、项），到它在数据库里的现行文本中查找。401 份文件引用其他法律 4357 处，认出来的 4290 处里，
-   4136 处找得到，154 处找不到，找得到、找不到都写成定理。找不到的 154 处里 152 处是被引法律后来修订、条文重排了。
-4. **对照旧版本**：被引法律在引用之后修订过的，下载引用方公布时施行的旧版本（数据库里标为"已修改"），逐条对照。
-   现行文本里找得到的引用中，能对照的 798 处里，Lean 证明 230 处当时引的那一条原文已经一字不差挪到了别的条号：
-   条号还找得到，指的却已经是另一条。另有 148 处改写后挪了（程序估计），40 处同一个条号已是别的内容。
-   连同上面这些，一共 6689 条定理。
-5. **和 LawRefBook 语料对照**：这个项目最初用的是 LawRefBook 整理的语料，现在逐份对照它和数据库的版本差异。
-6. **两个可计算条文**：《劳动合同法》第四十七条（经济补偿）和《民法典》第一千一百二十七条（法定继承顺序），
-   给出定义和证明过的性质，并用定理把模型和条文原文绑在一起。
+   哪一条（款、项），到它在数据库里的现行文本中查找。405 份文件引用其他法律 4424 处，认出来的 4347 处里，
+   4193 处找得到，154 处找不到，找得到、找不到都写成定理。找不到的 154 处里 152 处是被引法律后来修订、条文重排了。
+4. **对照旧版本**：被引法律在引用之后修订过的，拿引用方公布时施行的版本逐条对照：数据库里标为"已修改"的旧版本；
+   数据库没有的，刑法由 2009 年的文本依次用上各次修正案推出（推到 2021 年，Lean 证明与数据库现行文本只差一个逗号），
+   其余 15 份取自中国人大网。现行文本里找得到的引用中，能对照的 1621 处里，Lean 证明 248 处当时引的那一条原文
+   已经一字不差挪到了别的条号：条号还找得到，指的却已经是另一条。另有 190 处改写后挪了（程序估计），
+   81 处同一个条号已是别的内容。找不到当时版本的只剩 39 处（原来 833 处）。
+5. **上位法和下位法**（《立法法》）：599 份文件写明了"根据《X》……制定本……"，认出 946 处依据，
+   Lean 证明没有一处依据的位阶比本文件低；18 处依据已经整部废止（排污许可管理条例依据的环境保护法已并入生态环境法典等）；
+   88 处上位法后来修改过、下位法引它的条已经挪了或改了；行政法规自己写了拘留天数、没提法律的 3 处，列出来要人判断。
+   连同上面这些，一共 7446 条定理。
+6. **和 LawRefBook 语料对照**：这个项目最初用的是 LawRefBook 整理的语料，现在逐份对照它和数据库的版本差异。
+7. **可计算条文**：《劳动合同法》第四十七条（经济补偿）、《民法典》第一千一百二十七条（法定继承顺序）、
+   《个人所得税法》的两张税率表（速算扣除数、年终奖单独计税的"临界点"和多发反而少拿的区间），
+   给出定义和证明过的性质，并用定理把模型和条文原文（税率表就是数据库 Word 里的表格）绑在一起。
 
 交互网站在 [`web/`](web/)：民法典引用弧线图、全语料方块图、废止法律时间线、经济补偿计算器、法定继承顺序、
-全部 1713 份文件的条文浏览器和全部发现。用 Next.js 和 shadcn/ui 做成，部署到 Vercel 时把 Root Directory 设为 `web`。
+个人所得税（年终奖临界点）计算器、全部 1713 份文件的条文浏览器（手机上也有目录）和全部发现。用 Next.js 和 shadcn/ui 做成，部署到 Vercel 时把 Root Directory 设为 `web`。
 
 > **English summary.** Chinese law in Lean 4, built from the official Word files of the National Database of Laws and
 > Regulations (flk.npc.gov.cn, downloaded 2026-12-10). The full Civil Code (1,260 articles) and the Labor Contract Law
 > (98 articles) are encoded as Lean values; every internal cross-reference (152 + 38) is kernel-checked both to resolve
 > and to be quoted verbatim from its source paragraph. All 1,713 national-level documents currently in force get a Lean
-> module each (full text, skeleton, references); the kernel checks 9,168 internal references in 1,246 of them and proves
+> module each (full text, skeleton, references); the kernel checks 9,223 internal references in 1,246 of them and proves
 > that exactly one does not resolve. References to other laws ("under Article 20 of the Criminal Law") are resolved to
-> the cited law's current text: of 4,290 recognised, 4,136 resolve and 154 do not (152 because the cited law was later
+> the cited law's current text: of 4,347 recognised, 4,193 resolve and 154 do not (152 because the cited law was later
 > revised and renumbered); both outcomes are theorems. Where the cited law was revised after the citation, the version in
-> force when the citing document was issued is downloaded and compared article by article: of 798 resolving references
-> that could be compared, 230 are proved to now point at a different article (the text they originally cited now sits,
-> verbatim, under another number). 6,689 theorems in total, all using only Lean's standard axioms.
-> The documents are also scanned for citations of wholly repealed laws. Two computable
-> provisions (severance pay; order of intestate succession) come with proved properties and theorems pinning them to the
-> statutory text.
+> force when the citing document was issued is compared article by article (old versions from the database; the Criminal
+> Law reconstructed by applying its amendments in order, proved to match the database's current text but for one comma;
+> 15 older texts from the NPC website): of 1,621 resolving references that could be compared, 248 are proved to now point
+> at a different article. For 599 documents that name their legal basis ("formulated in accordance with Law X"), the
+> kernel checks that no basis ranks below the document; 18 bases have since been repealed. 7,446 theorems in total, all
+> using only Lean's standard axioms. Computable provisions (severance pay; intestate succession; the individual income tax
+> brackets and the year-end-bonus "dead zones") come with proved properties and theorems pinning them to the statutory text.
 
 ## 结果
 
@@ -53,12 +61,14 @@
 | 劳动合同法（2012 年修正） | 98 条 / 152 款 / 80 项 | 同上 |
 | 劳动合同法内部引用 | 38 处 | 同上 |
 | 全语料：现行的国家层面文件 | 1713 份，每份一个 Lean 模块；有条文的 1255 份共 56946 条 | 1253 份骨架与全文一致（`skeleton_from_text`），1251 份条号连续（`numbering`），1 份缺条号（`missing`），见下 |
-| 全语料内部引用 | 1246 份文件 9168 处 | 1 处找不到目标（`faults_none`，法律文本本身的问题），其余全部能找到（`refs_unresolved`）；引用文字都出自原文（`refs_quoted`、`faults_quoted`） |
-| 法律之间的引用 | 401 份文件 4357 处 | 认出被引法律和条款的 4290 处：被引法律现行文本里 4136 处找得到（`to_…_found`），154 处找不到（`to_…_missing_none`），见下 |
-| 对照旧版本 | 找得到、被引法律后来修订过的 2102 处，能对照的 798 处 | 230 处当时引的那一条原文一字不差挪到了别的条（`…_moved_…`），见下 |
+| 全语料内部引用 | 1246 份文件 9223 处 | 1 处找不到目标（`faults_none`，法律文本本身的问题），其余全部能找到（`refs_unresolved`）；引用文字都出自原文（`refs_quoted`、`faults_quoted`） |
+| 法律之间的引用 | 405 份文件 4424 处 | 认出被引法律和条款的 4347 处：被引法律现行文本里 4193 处找得到（`to_…_found`），154 处找不到（`to_…_missing_none`），见下 |
+| 对照旧版本 | 找得到、被引法律后来修订过的 2141 处，能对照的 1621 处 | 248 处当时引的那一条原文一字不差挪到了别的条（`…_moved_…`），见下 |
+| 刑法由修正案推出 | 13 版（1997—2024） | 推到 2021 年的那一版与数据库现行文本：504 条一字不差（`same21_…`，`rfl`），第一百九十条差一个逗号（`differs21_190`）；数据库现行文本没有并入修正案（十二）（`differs24_…`） |
+| 上位法和下位法 | 599 份文件写明制定依据，认出 946 处 | 没有一处依据的位阶比本文件低（`Hierarchy.not_lower`）；18 处依据已整部废止；88 处上位法改了、引它的条对不上，见下 |
 | 现行文件引用整部废止的法律 | 48 份 | 3 份是过渡性规定；42 份公布在所引法律废止之前、之后没有清理；3 份所引法律的废止日期查不到，见下 |
 | 官方 Word 文本的排版问题 | 6 份司法解释，31 处 | 30 处条号后缺空格或空格错位，生成时改正并逐处记录；1 处漏了"条"字 |
-| 没能抽取的引用写法 | 197 处 | 列在 `results/corpus_unextracted.csv` |
+| 没能抽取的引用写法 | 65 处 | 列在 `results/corpus_unextracted.csv` |
 
 所有结果都在 [`results/`](results/) 下（CSV，`summary.json` 是汇总）。
 
@@ -66,14 +76,14 @@
 
 | 类别 | 份数 | 参加引用检查 | 条数 | 内部引用 |
 |---|---:|---:|---:|---:|
-| 宪法（含宪法修正案） | 7 | 2 | 338 | 0 |
-| 法律 | 310 | 301 | 23861 | 4314 |
+| 宪法（含宪法修正案） | 7 | 2 | 333 | 0 |
+| 法律 | 310 | 301 | 23861 | 4322 |
 | 法律解释 | 25 | 0（不分条） | — | — |
 | 有关法律问题和重大问题的决定 | 185 | 8 | 161 | 15 |
 | 刑法修正案 | 12 | 0（改写别的法律） | — | — |
-| 行政法规 | 609 | 585 | 23314 | 3062 |
+| 行政法规 | 609 | 585 | 23314 | 3064 |
 | 监察法规 | 2 | 2 | 347 | 42 |
-| 司法解释 | 563 | 348 | 8925 | 1735 |
+| 司法解释 | 563 | 348 | 8925 | 1780 |
 
 "现行"指数据库标为"有效"或"尚未生效"的文件（同一标题两个版本都收），以及数据库不标时效性的有关决定。
 修正案、修改决定之类的"第X条"是在改写别的文件，不参加本文件内部的引用和条号检查；
@@ -97,16 +107,16 @@
 
 | | 处数 |
 |---|---:|
-| 引用其他法律的条款（401 份文件，按目标计） | 4357 |
-| 认出了被引法律和条款，现行文本里找得到（`to_…_found`） | 4136 |
-| 　其中被引法律的现行版本在引用方公布之后才施行 | 2102 |
+| 引用其他法律的条款（405 份文件，按目标计） | 4424 |
+| 认出了被引法律和条款，现行文本里找得到（`to_…_found`） | 4193 |
+| 　其中被引法律的现行版本在引用方公布之后才施行 | 2141 |
 | 认出了被引法律和条款，现行文本里找不到（`to_…_missing_none`） | 154 |
 | 　其中被引法律的现行版本在引用方公布之后才施行 | 152 |
 | 引的是已废止的法律 | 29 |
-| 数据库现行文件里没有这个名字（条约、部门规章、1986 年的企业破产法（试行）等） | 30 |
+| 数据库现行文件里没有这个名字（条约、部门规章、1986 年的企业破产法（试行）等） | 31 |
 | "修改前的""原"某法，说的是旧版本 | 5 |
 | 被引文件不分条 | 1 |
-| 没认出法律名或条号（"调解仲裁法"这类没定义过、又对得上几部法律的简称） | 2 |
+| 没认出法律名或条号（"调解仲裁法"这类没定义过、又对得上几部法律的简称；"第六章"没说是哪一编的） | 11 |
 
 找不到最多的是《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》（2022 年修正）：31 处。
 例如第三百八十五条"应当认定为民事诉讼法第二百零七条第一项规定的情形"，说的是再审事由；
@@ -114,7 +124,7 @@
 另外两处引用方公布时被引法律的现行版本已经施行：商标案件管辖解释第六条的"修改后商标法第四十一条第二款、第三款"，
 说的是 2001 年修改后的商标法（这是关于那次修改的过渡条款），现行商标法第四十一条只有一款。
 
-**找得到不等于引对了。** 找得到的 4136 处里有 2102 处，被引法律是在引用之后才修订的：条号还在，说的未必还是原来那一条
+**找得到不等于引对了。** 找得到的 4193 处里有 2141 处，被引法律是在引用之后才修订的：条号还在，说的未必还是原来那一条
 （上面那份解释的第三百八十条引用"民事诉讼法第二百零七条"，现行文本里找得到，但已经是另一条）。下一节逐条对照。
 
 法律名靠四样东西认：数据库现行文件和已废止文件的标题（去掉"中华人民共和国"，"宪法（2018年修正文本）"也叫"宪法"）；
@@ -125,20 +135,33 @@
 ### 对照旧版本
 
 被引法律在引用之后修订过的引用，拿引用方公布时施行的版本对照（`results/cross_law_versions.csv`，逐处）。
-旧版本是数据库里标为"已修改"的版本，按 `sources/flk/history.json` 下载（被引法律的旧版本 83 份，用到 38 份）。
+当时的版本从三处来：
 
-| 现行文本里找得到、被引法律后来修订过的 2102 处 | 处数 |
+- 数据库里标为"已修改"的旧版本，按 `sources/flk/history.json` 下载（被引法律的旧版本 83 份，用到 37 份）；
+- **刑法**：数据库只有 2009 年的版本（1997 年的文本加上 2009 年决定改的用词，没有并入任何修正案）和现行版本，
+  而刑法的修正案（一）至（十二）都在数据库里。`tools/cnlaw/amend.py` 读懂修正案的写法（"将刑法第X条修改为""在刑法第X条后增加一条，
+  作为第X条之一""将第X条第二款修改为"……），从 1997 年的文本起依次用上 1998 年的决定、十二个修正案和 2009 年的决定，
+  推出 13 版（`History/Law/H_xingfa<施行日期>.lean`）。推到 2021 年 3 月 1 日的那一版，和数据库现行文本逐条比：
+  505 条条号一一对应（`History.CriminalLaw.ids21`），504 条一字不差（`same21_…`），只有第一百九十条差一个逗号
+  （1998 年决定原文"直接责任人员处五年以下"，现行文本"直接责任人员，处五年以下"，`differs21_190`）。
+  再用上修正案（十二），和数据库现行文本比，不同的是第一百六十五、一百六十六、一百六十九、三百八十七、三百九十、
+  三百九十一、三百九十三条（加上第一百九十条，`differs24_…`）：**数据库标为现行的刑法，没有并入 2024 年 3 月 1 日起施行的修正案（十二）**；
+- 数据库没有的其他旧版本，取自中国人大网旧站保存的常委会公报、法律文献和当年发布的法律全文（`sources/npc/history.json`，
+  15 份，例如 1991 年的民事诉讼法、1989 年的行政诉讼法、2007 年的劳动合同法、2010 年修正的国家赔偿法）。
+  网页文字只去掉导航、把全角数字换成半角，原有的错漏照样保留（劳动合同法公报文本第六十五条"第三十八规定"漏了"条"字）。
+
+| 现行文本里找得到、被引法律后来修订过的 2141 处 | 处数 |
 |---|---:|
-| 当时引的那一条，现行同号条一字未改（`…_same`） | 292 |
-| 同一条改过（其中被引的那一款、项本身没变的 22 处）；只差标点、空格的 7 处 | 82 |
-| **当时引的那一条，原文一字不差在现行的另一条**（`…_moved_…`，同号条全文不同 `…_changed`） | **230** |
-| 当时引的那一条改写后，最像现行的另一条（程序估计，相似度不低于 60%） | 148 |
-| 同一个条号现在是别的内容，原文找不到相近的 | 40 |
-| "第N条至第M条"，不逐条对照 | 6 |
-| 引用方公布时，被引法律的现行版本已经公布（尚未施行），按引的就是现行版本算 | 471 |
-| 数据库里没有引用方公布时施行的版本 | 833 |
+| 当时引的那一条，现行同号条一字未改（`…_same`） | 810 |
+| 同一条改过（其中被引的那一款、项本身没变的 60 处）；只差标点、空格的 4 处 | 256 |
+| **当时引的那一条，原文一字不差在现行的另一条**（`…_moved_…`，同号条全文不同 `…_changed`） | **248** |
+| 当时引的那一条改写后，最像现行的另一条（程序估计，相似度不低于 60%） | 190 |
+| 同一个条号现在是别的内容，原文找不到相近的 | 81 |
+| "第N条至第M条"，不逐条对照 | 36 |
+| 引用方公布时，被引法律的现行版本已经公布（尚未施行），按引的就是现行版本算 | 485 |
+| 引用方公布时施行的版本，数据库里没有、中国人大网上也还没找到（教师法、矿山安全法、兵役法等） | 35 |
 
-现行文本里找不到的 152 处，能对照的 126 处里，74 处原文一字不差挪到了另一条，50 处改写后挪了，2 处同号条是别的内容。
+现行文本里找不到的 152 处，能对照的 148 处里，81 处原文一字不差挪到了另一条，65 处改写后挪了，2 处同号条是别的内容。
 
 挪得最多的是《最高人民法院关于适用〈中华人民共和国民事诉讼法〉的解释》，64 处：这份解释 2022 年修正，
 引的是 2021 年的民事诉讼法；2023 年民事诉讼法修正时增加了条文，后面的条号往后移（第二百零六条成了第二百一十条，
@@ -148,8 +171,31 @@
 第一百七十七条（改写过）、第二百八十四条、第二百九十条。
 
 怎么判断引用方当时引的是哪一版：取引用方公布那天已经施行的版本；如果引用方公布时新版本已经公布、还没施行，
-而目标只在新版本里有，就取新版本。被引法律在那一版之后、引用之前，还有数据库没收成版本的修改（刑法修正案，
-标题写明"修改《某法》"的决定）时，那一版当时已经不是现行的，不对照。
+而目标只在新版本里有，就取新版本。被引法律在那一版之后、引用之前，还有没收成版本的修改（标题写明"修改《某法》"的决定）时，
+那一版当时已经不是现行的，不对照。
+
+### 上位法和下位法
+
+按《立法法》，宪法高于法律，法律高于行政法规；司法解释是对法律的解释。下位法和上位法是否"抵触"，要读懂条文的意思，
+程序判断不了。这里做能机械检查的三件事（`tools/cnlaw/hierarchy.py`，`LeanLawCn/Hierarchy.lean`，`results/hierarchy.csv`）：
+
+1. **制定依据**。599 份文件开头写明"根据《X》……制定本条例（本法、本解释）"或"为了实施《X》……"，认出 946 处依据
+   （"根据有关法律"这种不指名的 9 份不算）。Lean 证明每一处依据的写法都出自那一款原文（`quoted…`），
+   认出的依据没有一处位阶比本文件低（`not_lower`）：889 处是上位法，33 处同一位阶（以基本法为依据的法律、
+   以电信条例为依据的外商投资电信企业管理规定之类），735 处用书名号写了完整标题（`full_titles`）。
+   **18 处依据已经整部废止**（`repealedBases`）：排污许可管理条例、医疗废物管理条例、防治船舶污染海洋环境管理条例等
+   11 份行政法规（12 处）依据的环境保护法、固体废物污染环境防治法、海洋环境保护法等已并入生态环境法典；
+   乡村医生从业管理条例和中国人民解放军实施执业医师法办法依据的执业医师法已被医师法取代；
+   房屋登记、农村集体土地行政案件的两件司法解释依据的物权法，会计师事务所审计侵权的司法解释依据的民法通则，已并入民法典；
+   企业改制纠纷的司法解释依据的全民所有制工业企业法已经废止。
+   6 处依据不在数据库里（国际公约、"跟单信用证统一惯例"、1985 年的公民出境入境管理法等）。
+2. **上位法修改以后**。353 处依据（不算宪法）的现行版本比本文件晚公布（`stale_count`）。上位法修改本身不说明下位法错了；
+   但其中 88 处，下位法引用上位法的条，按上一节逐条对照，已经挪了或改了：著作权法实施条例引著作权法的 42 处全部如此，
+   反不正当竞争法司法解释引反不正当竞争法的 39 处里 38 处如此。
+3. **设定权**。《行政处罚法》第十条：限制人身自由的行政处罚只能由法律设定。行政法规、监察法规里写明拘留天数的 6 处，
+   3 处同一句里先说了"依照《……法》"，是转述法律；另 3 处没有提到哪部法律，都在 1986 年的
+   《中国公民因私事往来香港地区或者澳门地区的暂行管理办法》（第二十六条至第二十八条，"处以警告或五日以下拘留"）。
+   这份办法早于行政处罚法，依据的公民出境入境管理法也已经被出境入境管理法取代；算不算越权，要人判断。
 
 ### 官方 Word 文本的排版问题
 
@@ -253,13 +299,19 @@ LeanLawCn/
   CrossRefs/<类别>/X_<编号>.lean   生成：法律之间的引用，每份引用方一个模块，导入引用方和被引方；
                                   定理：按被引法律分组，现行文本里找得到（或确实找不到）、引用文字出自原文
   CrossRefs.lean                  生成：导入上面全部模块
-  History/<类别>/H_<编号>.lean     生成：被引法律的旧版本（引用方公布时施行的那一版），全文和骨架
+  History/<类别>/H_<编号>.lean     生成：被引法律的旧版本（引用方公布时施行的那一版），全文和骨架；
+                                  H_xingfa<日期> 是由修正案推出的刑法，H_npc_<名字> 取自中国人大网
+  History/CriminalLaw.lean        生成：推出的 2021 年、2024 年刑法与数据库现行文本逐条对照
   Versions/<类别>/V_<编号>.lean    生成：对照旧版本，每份引用方一个模块；定理：目标当时找得到，
                                   被引那一条旧版本和现行版本全文相同（sameText）、不同（changedText）、挪到了哪一条
   Computable/Severance.lean       手写：劳动合同法第四十七条，经济补偿
   Computable/Succession.lean      手写：民法典第一千一百二十七条、第一千一百二十九条，法定继承顺序
+  Computable/IncomeTax.lean       手写：个人所得税法税率表、速算扣除数、年终奖单独计税的临界点和无效区间
+  Computable/IncomeTaxText.lean   手写：税率表模型和数据库 Word 文本里的两张表逐格相同
+  Hierarchy.lean                  生成：制定依据，位阶比较、依据废止、上位法后来修改、行政法规里的拘留
 Audit.lean                        生成：打印每一条定理用到的公理
-sources/flk/                      民法典、劳动合同法的官方 docx 和 manifest.json；全语料清单 corpus.json
+sources/flk/                      民法典、劳动合同法的官方 docx 和 manifest.json；全语料清单 corpus.json；旧版本清单 history.json
+sources/npc/history.json          取自中国人大网的旧版本：网址、页数、SHA-256
 tools/                            Python：下载、解析官方 docx、引用抽取、扫描、生成 Lean
 results/                          检查结果（CSV / JSON）
 web/                              交互网站（Next.js + shadcn/ui），数据由 tools/export_web.py 生成
@@ -284,8 +336,9 @@ lake build
 ```
 
 证明里不允许用 `sorry`、`native_decide` 或自定义公理，CI（`.github/workflows/lean.yml`）会检查。
-大的检查用 `decide +kernel`，由内核求值。`Audit.lean` 在构建时打印每一条定理用到的公理：
-6689 条全部只用 Lean 自带的 `propext`、`Classical.choice`、`Quot.sound`，或者一条公理都不用。
+大的检查用 `decide +kernel`，由内核求值；刑法两个版本逐条相同用 `rfl`（两边字面量一字不差，内核直接比对，
+比在内核里拼接、比较全文快得多）。`Audit.lean` 在构建时打印每一条定理用到的公理：
+7446 条全部只用 Lean 自带的 `propext`、`Classical.choice`、`Quot.sound`，或者一条公理都不用。
 在 GitHub Actions 上从头编译约 15 分钟（Kernel 不变时只重编改过的模块）。
 
 ## 从原始文本重新生成
@@ -295,7 +348,8 @@ python3 -I tools/fetch_flk.py --corpus data/flk                     # 按 corpus
 git clone --depth 1 https://github.com/RanKKI/LawRefBook           # 只用于对照
 python3 -I tools/unzip_laws.py LawRefBook/laws.zip data/laws        # 处理压缩包里的中文文件名
 python3 -I tools/fetch_flk.py --history data/flk-history           # 按 history.json 下载被引法律的旧版本（83 份）
-python3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/flk-history
+python3 -I tools/fetch_npc.py data/npc                              # 按 sources/npc/history.json 下载中国人大网上的旧版本（15 份）
+python3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/flk-history --npc data/npc
 ```
 
 生成时同时写出网站用的 JSON（`web/src/data/`、`web/public/data/`）。
@@ -312,13 +366,14 @@ python3 -I tools/build.py --flk data/flk --lawrefbook data/laws --history data/f
 
 法律文本来自[国家法律法规数据库](https://flk.npc.gov.cn)（全国人大常委会办公厅），2026-12-10 下载，
 版本和校验值见 `sources/flk/manifest.json`、`sources/flk/corpus.json`。
+数据库没收的 15 份旧版本取自[中国人大网](http://www.npc.gov.cn)（全国人大常委会公报、法律文献等栏目），
+网址和校验值见 `sources/npc/history.json`。
 根据《著作权法》第五条，法律、法规及其官方译文不适用著作权保护。
 对照用的 [LawRefBook](https://github.com/RanKKI/LawRefBook) 语料不进仓库，其许可证见
 [`third_party/LawRefBook-LICENSE`](third_party/LawRefBook-LICENSE)。
 
 ## 下一步
 
-- 数据库没收的旧版本：833 处引用找不到引用方公布时施行的版本（数据库的版本记录大多从 2017 年前后开始；
-  刑法的修正案也不单独成版），可以从全国人大公报补
-- 上位法、下位法的层级检查（《立法法》）
-- 更多可计算条文：个人所得税综合所得税率表、年终奖单独计税的"临界点"
+- 还有 35 处引用找不到当时施行的版本（教师法、矿山安全法、兵役法 2009 年的版本等），可以继续从中国人大网补
+- 上下位法"是否抵触"的实质判断：现在只查了依据的位阶、是否废止、上位法修改后引的条对不上
+- 更多可计算条文：社会保险缴费基数、诉讼费用交纳办法的累进收费

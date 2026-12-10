@@ -80,7 +80,7 @@ export function FindingsTabs({
       }}
       className="mt-8"
     >
-      <TabsList className="h-auto flex-wrap justify-start [&>*]:flex-none">
+      <TabsList className="h-auto w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto [&>*]:flex-none">
         <TabsTrigger value="repealed">引用已废止的法律（{new Set(citing.map((c) => c.doc)).size} 份）</TabsTrigger>
         <TabsTrigger value="cross">法律之间的引用（找不到 {crossMissing.length}）</TabsTrigger>
         <TabsTrigger value="versions">引用的条挪了（{versionMoved.length}）</TabsTrigger>

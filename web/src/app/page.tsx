@@ -231,6 +231,16 @@ export default function Home() {
           </p>
 
           <p className="max-w-[42rem] text-[0.9375rem] text-ink-2">
+            上位法和下位法：{fmt(summary.hierarchy.documents)} 份文件写明了制定依据（“根据《X》……制定本条例”），Lean 证明认出的{" "}
+            {fmt(summary.hierarchy.higher + summary.hierarchy.same + summary.hierarchy.repealed + summary.hierarchy.unknown)}{" "}
+            处依据没有一处位阶比本文件低；但有 {summary.hierarchy.repealed} 处依据已经整部废止（多是并入了生态环境法典、民法典），
+            {summary.hierarchy.stale_changed} 处上位法后来修改，下位法引它的条已经挪了或改了。
+            <Link href="/findings#hierarchy" className="ml-1 text-ink underline underline-offset-4">
+              看上位法和下位法
+            </Link>
+          </p>
+
+          <p className="max-w-[42rem] text-[0.9375rem] text-ink-2">
             另有 {layoutDocs} 份司法解释的 Word 文本，{layout.length} 处条号后面没有空格，或者空格放在了“条”字前面。
             生成时按条号顺序改正，逐处记录。
             <Link href="/findings" className="ml-1 text-ink underline underline-offset-4">
