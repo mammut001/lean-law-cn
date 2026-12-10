@@ -75,14 +75,32 @@ P_ITEMS = rf"第{IT}{N}{TI}项(?:至第{IT}{N}{TI}项)?((?:(?:、|或者|和|以
 MORE_ITEMS = re.compile(rf"(?:、|或者|和|以及)第{IT}({NUM}){TI}项")
 
 RE_EXTERNAL = re.compile(rf"《([^》]+)》(?:[（(][^）)]*[）)])?第{N}条(?:之{NUM})?(?:第{NUM}款)?(?:{P_ITEMS})?")
-RE_CHAPTER = re.compile(rf"(?:本法第{N}编|本编|本法)第{N}章(?:第{N}节)?")  # 1 编(缺省=本编), 2 章, 3 节
+
 RE_BOOK = re.compile(rf"本法第{N}编((?:、第{NUM}编)*)")
 # 不带书名号的外部引用，如"依照刑法第二十条"：紧挨着"第"之前是另一部法律的简称
-LAW_SUFFIX = re.compile(r"(法|条例|办法|细则|解释)[）)]?的?$")
+LAW_SUFFIX = re.compile(r"(法|法典|条例|办法|细则|解释)[）)]?的?$")   # "依据民法典第一千零五十二条"
 DELIMS = re.compile(r".*(?:依照|按照|根据|违反|适用|依据|参照|以及|或者|和|及|与|、|，|；|：|（|\(|的|即|称|对|在|由|经)")
 
 
+KNOWN_LAWS: set[str] = set()   # 已知法律、法规的简称（去掉"中华人民共和国"），由 set_known_laws 填入
+DESIGNATORS = re.compile(rf"(?:(?:分则|总则)|第{NUM}[编章节]|[、，和及])+$")
+
+
+def set_known_laws(names) -> None:
+    """登记已知的法律、行政法规简称。"依照刑法第二十条""修改后商标法第四条"里紧挨着条号的
+    是已知法律名时，按外部引用处理；"刑法分则第九章第三百九十八条"先去掉"分则第九章"再比。"""
+    KNOWN_LAWS.clear()
+    KNOWN_LAWS.update(n for n in names if len(n) >= 2 and n not in ("本法", "该法"))
+
+
+def _known_law_before(prefix: str) -> bool:
+    p = DESIGNATORS.sub("", re.sub(r"[）)]?的?$", "", prefix))
+    return any(p[-n:] in KNOWN_LAWS for n in range(min(len(p), 40), 1, -1))
+
+
 def _other_law_before(prefix: str) -> bool:
+    if _known_law_before(prefix):
+        return True
     if not LAW_SUFFIX.search(prefix):
         return False
     name = re.sub(r"[）)]?的?$", "", prefix)
@@ -98,6 +116,7 @@ def _other_law_before(prefix: str) -> bool:
 RE_SECTION = re.compile(rf"本章第{N}节(?:至第{N}节)?((?:、|和|以及)第{NUM}节)*")
 RE_THIS_ITEM = re.compile(rf"本(条|款){P_ITEMS}")   # 本条第一项（条下只有一款时）/ 本款第二项
 SELF = r"本(?:法|条例|办法|规定|细则|解释|规则|决定)"   # 各类文件指称自己的方式
+RE_CHAPTER = re.compile(rf"(?:本法第{N}编|本编|{SELF})第{N}章(?:第{N}节)?")  # 1 编(缺省=本编), 2 章, 3 节
 RE_ART = re.compile(
     rf"({SELF})?第{N}条(?:之{N})?"          # 1 本法, 2 条, 3 之
     rf"(?:至第{N}条)?"                      # 4 范围终点
@@ -125,7 +144,10 @@ def _items(i1, i2, more) -> list[int]:
 
 # ---------------------------------------------------------------- 抽取
 
-SEPS = {"、", "和", "或者", "以及", "及", "或", "，"}
+SEPS = {"、", "和", "或者", "以及", "及", "或", "，", "至"}   # "至"：本条例第八条第二款至第四款
+# "本解释第二条第一款规定和第二款……"：中间隔着"规定""所列"也算接着前一个引用
+CONT_GAP = re.compile(rf"^(?:规定的?|所列的?|第[（(]{NUM}[）)](?:[、和或][（(]{NUM}[）)])*项)(?:、|和|或者|以及|及|或|，)$")
+MISSING_TIAO = re.compile(rf"第{NUM}$")   # "刑法第二百三十六第三款"：条号后漏了"条"字
 RXS = [("ext", RE_EXTERNAL), ("chap", RE_CHAPTER), ("book", RE_BOOK), ("sec", RE_SECTION),
        ("thisitem", RE_THIS_ITEM),
        ("art", RE_ART), ("prevart", RE_PREV_ART), ("para", RE_THIS_PARA),
@@ -141,11 +163,13 @@ class _Last:
 
 
 def extract(article: Article, chapter_key: tuple[int, int] | None,
-            book: int | None = None) -> list[Ref]:
+            book: int | None = None, max_article: int | None = None) -> list[Ref]:
     """按出现顺序扫描每一款、每一项的文字。
 
     "第二十二条第一款、第二款"里的"第二款"、"刑事诉讼法第十五条、第一百七十三条"里的
     "第一百七十三条"，都沿用前一个引用的条或法律（用顿号、"和"、"或者"连接时）。
+    同一段里已经提到别的法律之后，不带"本法"的条号如果大于本文件的最大条号（max_article），
+    只能是在说那部法律（"依据民法典第一百九十五条……再次出现第一百九十五条规定的事由"）。
     """
     refs: list[Ref] = []
     me = (article.num, article.suffix)
@@ -162,6 +186,7 @@ def extract(article: Article, chapter_key: tuple[int, int] | None,
                        key=lambda x: x[:3])
         claimed_to = -1
         last: _Last | None = None
+        seen_external = False
         item_ctx: list[tuple[int, int, tuple[int, int], int]] = []  # 可供隔开的"第N项"沿用的 (结束位置, 条, 款)
 
         def add(m, kind, t):
@@ -171,10 +196,20 @@ def extract(article: Article, chapter_key: tuple[int, int] | None,
             if start < claimed_to:
                 continue
             gap = text[last.end:start] if last is not None else None
-            cont = gap is not None and (gap in SEPS or (gap == "" and last.external))
+            cont = gap is not None and (gap in SEPS or bool(CONT_GAP.match(gap)) or (gap == "" and last.external))
+            if (name in ("para", "prevparas", "item", "prevart") and
+                    ((gap == "" and last.external) or text[max(0, start - 2):start] == "该条" and last and last.external
+                     or MISSING_TIAO.search(text[max(0, start - 12):start]))):
+                # "刑法第三百零七条之一前三款""该条第一款"（前面是外部条文）、"第二百三十六第三款"（漏了"条"）
+                add(m, "external", Target("external", a=0, law="?接前文"))
+                last = _Last(m.end(), True, None, None)
+                seen_external = True
+                claimed_to = m.end()
+                continue
             if name == "ext":
                 add(m, "external", Target("external", a=cn2int(m.group(2)), law=m.group(1)))
                 last = _Last(m.end(), True, None, None)
+                seen_external = True
             elif name == "chap":
                 b = cn2int(m.group(1)) if m.group(1) else book
                 if b is None:
@@ -209,9 +244,11 @@ def extract(article: Article, chapter_key: tuple[int, int] | None,
                 sfx = cn2int(m.group(3)) if m.group(3) else 0
                 bare = not m.group(1)
                 if bare and ((cont and last.external) or
-                             _other_law_before(text[max(0, start - 22):start])):
+                             _other_law_before(text[max(0, start - 22):start]) or
+                             (seen_external and max_article is not None and a > max_article)):
                     add(m, "external", Target("external", a=a, law="?"))
                     last = _Last(m.end(), True, None, None)
+                    seen_external = True
                     claimed_to = m.end()
                     continue
                 items = _items(m.group(6), m.group(7), m.group(8))
@@ -252,7 +289,9 @@ def extract(article: Article, chapter_key: tuple[int, int] | None,
                     claimed_to = m.end()
                     continue
                 art, kind = me, "relative"
-                if not m.group(1) and cont and last.art and last.art != me:
+                if not m.group(1) and text[max(0, start - 2):start] == "该条" and last and last.art:
+                    art, kind = last.art, "absolute"   # "第五条……该条第二款"
+                elif not m.group(1) and cont and last.art and last.art != me:
                     art, kind = last.art, "absolute"   # "第二十二条第一款、第二款"
                 for t in ([Target("item", a=art[0], p=p, i=i, s=art[1]) for i in items]
                           or [Target("para", a=art[0], p=p, s=art[1])]):

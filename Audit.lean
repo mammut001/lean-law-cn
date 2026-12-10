@@ -29,7 +29,6 @@ import LeanLawCn
 #print axioms LeanLawCn.LaborContractLaw.refsAllArticles_unresolved
 #print axioms LeanLawCn.LaborContractLaw.refsAllArticles_quoted
 #print axioms LeanLawCn.Corpus.doc0_faults
-#print axioms LeanLawCn.Corpus.doc1_faults
 #print axioms LeanLawCn.Severance.text_47
 #print axioms LeanLawCn.Severance.halfMonths_mono
 #print axioms LeanLawCn.Severance.twiceSeverance_mono

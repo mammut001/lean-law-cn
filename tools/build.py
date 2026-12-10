@@ -1,17 +1,19 @@
 """生成 Lean 结构层和检查结果。
 
-民法典、劳动合同法的条文来自国家法律法规数据库的官方 docx（sources/flk/，见 manifest.json）；
-全语料检查仍用 LawRefBook 快照，并把两部法律的 LawRefBook 文本和官方文本逐条对比。
+全部文本来自国家法律法规数据库的官方 docx：民法典、劳动合同法放在 sources/flk/（见 manifest.json），
+全语料（现行的国家层面文件）的清单在 sources/flk/corpus.json，文件另行下载。
+LawRefBook 快照只用来对比：两部法律逐条对比，全语料按标题和版本对照。
 
 用法：
-    python3 -I tools/build.py <LawRefBook 法律文本解压目录>
+    python3 -I tools/fetch_flk.py --corpus data/flk          # 下载全语料官方 docx（按 sources/flk/corpus.json）
+    python3 -I tools/build.py --flk data/flk --lawrefbook data/laws
 
 生成：
     LeanLawCn/CivilCode/Text/*.lean        民法典全文（每条一个 Lean 值，款项按引用位置切片）
     LeanLawCn/CivilCode/Skeleton.lean      骨架 + 条号连续、骨架与全文一致的定理
     LeanLawCn/CivilCode/Refs.lean          全部内部引用 + 每编两条定理：没有找不到的引用；引用文字出自原文
     LeanLawCn/LaborContractLaw/*.lean      劳动合同法，同上
-    LeanLawCn/Corpus/RefFaults.lean        全语料中找不到目标的引用（写成"找不到"的定理）
+    LeanLawCn/Corpus/RefFaults.lean        全语料（官方文本）中找不到目标的引用（写成"找不到"的定理）
     Audit.lean                             打印全部定理用到的公理
     results/*.csv, results/summary.json
 
@@ -34,8 +36,11 @@ from cnlaw.civil_code import CivilCode, BOOK_COUNT  # noqa: E402
 from cnlaw.corpus import catalogue, Doc  # noqa: E402
 from cnlaw.official import load as load_official  # noqa: E402
 from cnlaw.parse import Article  # noqa: E402
-from cnlaw.repealed import scan_text  # noqa: E402
-from cnlaw.refs import Ref, as_dict, art_id  # noqa: E402
+from cnlaw.repealed import citation_re, scan, date_repeals, short_name  # noqa: E402
+from cnlaw.flk_corpus import load_docs, Entry  # noqa: E402
+from cnlaw.refs import Ref, as_dict, art_id, set_known_laws  # noqa: E402
+from cnlaw.parse import NUM  # noqa: E402
+import re  # noqa: E402
 
 HEADER = "-- 本文件由 tools/build.py 生成，请勿手改。\n"
 THEOREMS: list[str] = []   # 生成的全部定理，供 Audit.lean 使用
@@ -271,81 +276,168 @@ def headings(books) -> list[str]:
     return [h for b in books for _, h in b.headings]
 
 
-# ------------------------------------------------------------------ 全语料
+# ------------------------------------------------------------------ 全语料（官方文本）
 
-def gen_corpus(root: Path) -> dict:
-    cat = catalogue(root)
+MISSING_TIAO = re.compile(rf"第{NUM}(?=第{NUM}[款项])")
+
+
+def _scan_segments(e: Entry, off) -> list[tuple[str, str]]:
+    """废止法律扫描用：第一条之前的文字、各条、附件。"""
+    segs = [("正文（第一条之前）", t) for t in off.preamble]
+    for b in off.books:
+        for a in b.articles:
+            segs += [(f"第{a.label}条", t) for p in a.paras for t in [p.text, *p.items]]
+    segs += [("附件", t) for t in off.appendix]
+    return segs
+
+
+def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
     stats = Counter()
-    ref_faults, struct_faults, unextracted, repealed = [], [], [], []
+    groups: dict[str, Counter] = defaultdict(Counter)
+    ref_faults, struct_faults, unextracted, hits = [], [], [], []
     fault_docs: dict[str, tuple] = {}
-    for c in cat:
-        if c.expired or c.folder == "民法典" or c.level == "案例":
+    pattern = citation_re([short_name(r["title"]) for r in repealed_laws])
+    # 修正案、修改决定、授权和批准决定之类：引用的是当时的法律，本来就会提到后来废止的法律
+    amending = {e.title for e, _ in docs if e.group == "有关法律问题和重大问题的决定" or not e.checkable}
+    anomalies = []
+    for e, off in docs:
+        g = groups[e.group]
+        g["documents"] += 1
+        segs = _scan_segments(e, off)
+        hits += scan(e.title, e.group, e.published, e.effective, segs, pattern)
+        anomalies += [(e, where, what, "") for where, what in off.layout_fixes]
+        for where, t in segs:
+            for m in MISSING_TIAO.finditer(t):
+                anomalies.append((e, where, "条号后漏了\"条\"字", t[max(0, m.start() - 20): m.end() + 20]))
+        d = Doc(off.books[0])
+        if not d.articles:
+            g["without_articles"] += 1
             continue
-        d = Doc(c.path)
-        repealed += scan_text(c.name, c.level, c.publish, d.articles)
-        if c.level not in ("法律", "行政法规") or not d.articles:
+        g["articles"] += len(d.articles)
+        if not e.checkable:
+            g["amending_documents"] += 1
             continue
         rs = d.refs()
-        stats["documents"] += 1
-        stats["articles"] += len(d.articles)
-        stats["internal_references"] += sum(r.kind != "external" for r in rs)
+        g["checked_documents"] += 1
+        g["internal_references"] += sum(r.kind != "external" for r in rs)
         for r in rs:
             if r.kind != "external" and not d.check(r):
-                ref_faults.append((c, r))
-                fault_docs[c.name] = (c, d)
-        for f in d.structure_faults():
-            struct_faults.append((c, f))
-        unextracted += [(c.name, s) for s in d.leftovers(rs)]
+                ref_faults.append((e, r))
+                fault_docs[e.bbbs] = (e, d)
+        struct_faults += [(e, f) for f in d.structure_faults()]
+        unextracted += [(e.title, x) for x in d.leftovers(rs)]
+    when = date_repeals(hits)
+    for g in groups.values():
+        stats.update(g)
 
     res = ROOT / "results"
     with open(res / "corpus_reference_faults.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["层级", "文件", "公布日期", "出处", "原文", "目标", "被引条的形状"])
-        for c, r in ref_faults:
-            d = fault_docs[c.name][1]
-            w.writerow([c.level, c.name, c.publish, f"第{r.from_article}条第{r.from_para}款", r.text,
+        w.writerow(["类别", "文件", "公布日期", "出处", "原文", "目标", "被引条的形状"])
+        for e, r in ref_faults:
+            d = fault_docs[e.bbbs][1]
+            w.writerow([e.group, e.title, e.published, f"第{r.from_article}条第{r.from_para}款"
+                        + (f"第{r.from_item}项" if r.from_item else ""), r.text,
                         json.dumps(as_dict(r)["target"], ensure_ascii=False), d.shapes.get((r.target.a, r.target.s))])
     with open(res / "corpus_structure_faults.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["层级", "文件", "公布日期", "问题"])
-        for c, x in struct_faults:
-            w.writerow([c.level, c.name, c.publish, x])
+        w.writerow(["类别", "文件", "公布日期", "问题"])
+        for e, x in struct_faults:
+            w.writerow([e.group, e.title, e.published, x])
+    with open(res / "corpus_text_anomalies.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["类别", "文件", "公布日期", "位置", "情况", "上下文"])
+        for e, where, kind, ctx in anomalies:
+            w.writerow([e.group, e.title, e.published, where, kind, ctx])
     with open(res / "corpus_unextracted.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["文件", "上下文"])
         w.writerows(unextracted)
     with open(res / "repealed_law_citations.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["被引用的已废止法律", "引用它的文件", "层级", "文件最新公布日期（语料）", "出处", "上下文",
-                    "像过渡性规定", "2021年后修改过"])
-        for h in repealed:
-            w.writerow([h.law, h.doc, h.level, h.publish, h.article, h.context, h.transitional, h.after_2021])
+        w.writerow(["被引用的已废止法律", "废止日期", "废止它的文件", "引用它的文件", "类别", "文件公布日期", "出处",
+                    "上下文", "是废止条款", "像过渡性规定", "修正、修改、授权或批准类文件", "公布于废止之后"])
+        for h in hits:
+            w.writerow([h.law, h.repealed_on, h.repealed_by, h.doc, h.level, h.publish, h.where, h.context,
+                        h.repeal_clause, h.transitional, h.doc in amending,
+                        "" if h.after_repeal is None else h.after_repeal])
 
-    # 找不到目标的引用也写成定理。骨架只列语料里真有的条（含"之几"），缺的条就是不存在。
+    # 找不到目标的引用也写成定理。骨架只列文件里真有的条（含"之几"），缺的条就是不存在。
     lines = [HEADER, "import LeanLawCn.Kernel\n", "namespace LeanLawCn.Corpus\n",
-             "/-! 全语料中目标不存在的引用。每条定理证明：按语料里的文本，这些引用**找不到**。\n"
-             "  这只说明语料文本里有问题：可能是法律本身的笔误，也可能是语料转录错误；核实结果见 README。 -/\n"]
-    for i, (name, (c, d)) in enumerate(sorted(fault_docs.items())):
-        rs = [r for cc_, r in ref_faults if cc_.name == name]
+             "/-! 全语料（国家法律法规数据库现行文本）中目标不存在的引用。每条定理证明：按官方文本，这些引用**找不到**。\n"
+             "  这说明文本本身有问题（多半是起草或修改时的疏漏），或者是抽取器理解错了写法；逐条判断见 README。 -/\n"]
+    for i, (bbbs, (e, d)) in enumerate(sorted(fault_docs.items(), key=lambda x: x[1][0].title)):
+        rs = [r for ee, r in ref_faults if ee.bbbs == bbbs]
         entries = ", ".join(f"({art_id(a.num, a.suffix)}, {str(a.shape).replace(' ', '')})" for a in d.articles)
-        lines.append(f"/-- {name}（{c.level}，{c.publish}）的骨架 -/\ndef doc{i} : Skeleton :=\n"
+        lines.append(f"/-- {e.title}（{e.group}，{e.published}）的骨架 -/\ndef doc{i} : Skeleton :=\n"
                      f"  {{ entries := [{entries}], books := {d.n_books}, chapters := [] }}\n")
         body = ",\n   ".join(emit_ref(r, 0) for r in rs)
         lines.append(f"def doc{i}Faults : List Ref :=\n  [{body}]\n")
-        lines.append(f"/-- {name}：这些引用指向的条款在语料文本中不存在。 -/\n"
+        lines.append(f"/-- {e.title}：这些引用指向的条款在官方文本中不存在。 -/\n"
                      f"theorem doc{i}_faults : noneResolve doc{i} doc{i}Faults = true := by decide +kernel\n")
         THEOREMS.append(f"LeanLawCn.Corpus.doc{i}_faults")
     lines.append("end LeanLawCn.Corpus\n")
     write(ROOT / "LeanLawCn" / "Corpus" / "RefFaults.lean", "\n".join(lines))
 
+    cited = [h for h in hits if not h.repeal_clause and h.doc not in amending]
     return {
         **stats,
+        "by_group": {k: dict(v) for k, v in sorted(groups.items())},
         "reference_faults": len(ref_faults),
+        "reference_fault_documents": len(fault_docs),
         "structure_faults": len(struct_faults),
+        "text_anomalies": dict(Counter(k for _, _, k, _ in anomalies)),
         "unextracted": len(unextracted),
-        "repealed_law_citations": len(repealed),
-        "repealed_law_citing_documents": len({h.doc for h in repealed}),
+        "repealed_laws": len(repealed_laws),
+        "repealed_laws_with_repeal_clause": len(when),
+        "repealed_law_citations": len(cited),
+        "repealed_law_citing_documents": len({h.doc for h in cited}),
+        "repealed_law_citing_documents_after_repeal": len({h.doc for h in cited if h.after_repeal and not h.transitional}),
+        "repealed_law_citing_documents_not_transitional": len({h.doc for h in cited if not h.transitional}),
     }
+
+
+# ------------------------------------------------------------------ 语料目录对照
+
+def compare_catalogues(entries: list[Entry], repealed_laws: list[dict], src: Path) -> dict:
+    """LawRefBook 语料里的现行文件 vs 数据库现行文件：按标题（去掉"中华人民共和国"）对照版本。"""
+    key = lambda t: short_name(t).replace("（", "(").replace("）", ")").replace("〈", "《").replace("〉", "》")
+    cur: dict[str, Entry] = {}
+    for e in entries:
+        k = key(e.title)
+        if k not in cur or (e.status == "有效" and cur[k].status != "有效"):
+            cur[k] = e
+    gone = {key(r["title"]) for r in repealed_laws}
+    lrb = defaultdict(list)
+    for c in catalogue(src):
+        if not c.expired and c.level in ("宪法", "法律", "行政法规", "司法解释"):
+            lrb[key(c.name)].append(c)
+    rows, tally = [], Counter()
+    for k, e in cur.items():
+        cs = lrb.get(k)
+        if not cs:
+            tag, lv = "数据库有、语料没有", ""
+        else:
+            lv = max(c.publish for c in cs)
+            tag = "版本一致" if lv == e.published else ("语料是旧版本" if lv < e.published else "语料标注的日期比数据库晚")
+        tally[(tag, e.group)] += 1
+        rows.append([tag, e.group, e.title, e.published, e.status, lv])
+    for k, cs in lrb.items():
+        if k in cur:
+            continue
+        tag = "数据库中已整部废止" if k in gone else "数据库现行文件中没有这个标题"
+        for c in cs:
+            tally[(tag, c.level)] += 1
+            rows.append([tag, c.level, c.name, "", "", c.publish])
+    rows.sort(key=lambda r: (r[0], r[1], r[2]))
+    with open(ROOT / "results" / "lawrefbook_vs_official_catalogue.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["对照结果", "类别", "标题", "数据库版本公布日期", "数据库时效性", "语料版本公布日期"])
+        w.writerows(rows)
+    out: dict[str, dict] = defaultdict(dict)
+    for (tag, g), n in sorted(tally.items()):
+        out[tag][g] = n
+    return {"distinct_current_titles": len(cur), **{t: {"total": sum(v.values()), **v} for t, v in out.items()}}
 
 
 def gen_audit() -> None:
@@ -358,8 +450,19 @@ def gen_audit() -> None:
 
 
 def main() -> None:
-    src = Path(sys.argv[1])
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--flk", required=True, type=Path, help="全语料官方 docx 目录（tools/fetch_flk.py --corpus 下载）")
+    ap.add_argument("--lawrefbook", required=True, type=Path, help="LawRefBook 法律文本解压目录（只用于对比）")
+    args = ap.parse_args()
+    src = args.lawrefbook
     (ROOT / "results").mkdir(exist_ok=True)
+    corpus_manifest = ROOT / "sources" / "flk" / "corpus.json"
+    corpus_meta = json.loads(corpus_manifest.read_text(encoding="utf-8"))
+    # 已知法律名：抽取器据此判断"依照刑法第二十条"是外部引用
+    set_known_laws({re.sub(r"[（(][^）)]*[）)]$", "", short_name(d["title"])) for d in corpus_meta["documents"]
+                    if d["group"] in ("宪法", "法律", "行政法规", "监察法规")}
+                   | {short_name(r["title"]) for r in corpus_meta["repealed"] if r["group"] == "法律"})
     official = load_official(ROOT / "sources" / "flk")
     cc_meta, cc_off = official["中华人民共和国民法典"]
     lab_meta, lab_off = official["中华人民共和国劳动合同法"]
@@ -384,17 +487,20 @@ def main() -> None:
         w.writerow(["法律", "条", "款", "项", "LawRefBook 文本", "官方文本", "差异"])
         w.writerows(rows)
 
+    docs = load_docs(corpus_manifest, args.flk)
     summary = {
         "sources": {
             "civil_code": {k: cc_meta[k] for k in ("title", "published", "effective", "status", "sha256")},
             "labor_contract_law": {k: lab_meta[k] for k in ("title", "published", "effective", "status", "sha256")},
-            "official_retrieved": "2026-12-10",
-            "corpus": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
+            "corpus": f"国家法律法规数据库现行的国家层面文件 {len(docs)} 份（sources/flk/corpus.json）",
+            "official_retrieved": corpus_meta["retrieved"],
+            "comparison": "LawRefBook laws.zip（快照，元数据更新时间 2025-04-19）",
         },
         "civil_code": gen_civil_code(cc, cc_src),
         "labor_contract_law": gen_single_law(labor, "LaborContractLaw", "劳动合同法", lab_src),
         "official_vs_lawrefbook": diff,
-        "corpus": gen_corpus(src),
+        "corpus": gen_corpus(docs, [r for r in corpus_meta["repealed"] if r["group"] == "法律"]),
+        "lawrefbook_vs_official_catalogue": compare_catalogues([e for e, _ in docs], corpus_meta["repealed"], src),
     }
     gen_audit()
     (ROOT / "results" / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

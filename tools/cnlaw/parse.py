@@ -31,7 +31,7 @@ def cn2int(s: str) -> int:
 
 ARTICLE_RE = re.compile(rf"^第({NUM})条(?:之({NUM}))?[\s　]+(.*)$")
 ITEM_RE = re.compile(rf"^[（(]({NUM})[）)]")          # 项：（一）或 (一)
-SUBITEM_RE = re.compile(r"^(?:\d+[\.．、]|[（(]\d+[）)])")  # 目：1. 或 (1)，属于它前面的项
+SUBITEM_RE = re.compile(r"^(?:\d+[\.．、]|[（(]\d+[）)]|[⒈-⒛①-⑳])")  # 目：1. (1) ⒈ ①，属于它前面的项
 HEADING_RE = re.compile(r"^(#+)\s*(.*)$")
 HEAD_KIND_RE = re.compile(rf"^第({NUM})(分编|编|章|节)")
 
@@ -129,8 +129,8 @@ def parse_text(text: str, name: str) -> Book:
     headings: list[tuple[int, str]] = []
     articles: list[Article] = []
     cur: Article | None = None
-    for raw in lines[end + 1:]:
-        line = raw.strip()
+    body = [l.strip() for l in lines[end + 1:]]
+    for idx, line in enumerate(body):
         if not line or line.startswith("<!--"):
             continue
         m = HEADING_RE.match(line)
@@ -154,8 +154,13 @@ def parse_text(text: str, name: str) -> Book:
             continue
         if cur is None:
             continue  # 章节标题下、第一条之前的说明文字（极少见）
+        nxt = next((x for x in body[idx + 1:] if x), "")
         if ITEM_RE.match(line):
             cur.paras[-1].items.append(line)
+        elif cur.paras[-1].items and (line.startswith("本项") or
+                                      (line.endswith("；") and ITEM_RE.match(nxt))):
+            # 项里的第二段："（一）……。\n受送达人不在大陆居住……；\n（二）……"、"本项规定的案件……"
+            cur.paras[-1].items[-1] += "\n" + line
         elif SUBITEM_RE.match(line):
             if cur.paras[-1].items:
                 cur.paras[-1].items[-1] += "\n" + line

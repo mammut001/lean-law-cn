@@ -1,10 +1,10 @@
-"""对整个语料（LawRefBook 快照）里的每一部现行法律、行政法规做同样的检查：
+"""单个文件的检查（官方文本和 LawRefBook 语料通用），以及 LawRefBook 语料的目录。
 
 1. 结构：条号是否从 1 连续编号、有没有重复条号；
 2. 引用：每处"本法第X条第X款第X项""前款""前条"能否在本文件里找到。
 
-注意：这些检查针对的是语料快照的文字。发现的问题可能是法律本身的问题，也可能是
-语料转录的问题，必须对照国家法律法规数据库（flk.npc.gov.cn）的官方文本复核。
+全语料现在用国家法律法规数据库的官方文本（见 flk_corpus.py）；catalogue() 读 LawRefBook 的目录，
+只用于和官方文本对照。
 """
 from __future__ import annotations
 
@@ -67,6 +67,7 @@ class Doc:
                 self.sections[(bk, ch)] += 1
         self.n_books = n_books
         self.shapes = {(a.num, a.suffix): a.shape for a in self.articles}
+        self.max_article = max((a.num for a in self.articles), default=0)
 
     def _book_chapter(self, a: Article) -> tuple[int | None, int | None]:
         bk, ch = (1 if self.n_books else None), None
@@ -83,7 +84,7 @@ class Doc:
         for a in self.articles:
             bk, ch = self._book_chapter(a)
             key = ((bk or 1), ch) if ch else None
-            out += extract(a, key, bk or 1)
+            out += extract(a, key, bk or 1, self.max_article)
         return out
 
     def check(self, r: Ref) -> bool:
