@@ -1,5 +1,7 @@
 # lean-law-cn：用 Lean 4 检查中国法律
 
+[![Lean](https://github.com/mammut001/lean-law-cn/actions/workflows/lean.yml/badge.svg)](https://github.com/mammut001/lean-law-cn/actions/workflows/lean.yml)
+
 把中国法律写成 Lean 4 代码，让证明检查器检查法律文本"对自己说的话"是否成立：
 被引用的条、款、项是否存在，条号是否连续，以及一些可以计算的条文是否具有我们期望的性质。
 
@@ -111,7 +113,8 @@ lake build
 证明里不允许用 `sorry`、`native_decide` 或自定义公理，CI（`.github/workflows/lean.yml`）会检查。
 大的检查用 `decide +kernel`，由内核求值。
 
-> 初版代码是在没有本地 Lean 环境的情况下写成的，以 CI 的构建结果为准；Python 端的检查结果已经实际跑过。
+`Audit.lean` 在构建时打印主要定理用到的公理：只有 Lean 的标准公理（`propext`、`Quot.sound`、`Classical.choice`），
+条号连续、形状与全文一致这两条一个公理都不依赖。
 
 ## 从原始文本重新生成
 
