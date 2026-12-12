@@ -26,6 +26,10 @@ export type VersionMoved = {
 type Counts = Record<string, number>
 export type VersionSummary = Counts & { ok: Counts; missing: Counts }
 
+/** 找得到的引用里，能拿引用方公布时的旧版本逐条对照的处数 */
+export const comparedCount = (s: VersionSummary) =>
+  ["same", "cosmetic", "revised", "moved", "moved_revised", "replaced", "range"].reduce((k, x) => k + (s.ok[x] ?? 0), 0)
+
 const keyLabel = (k: string) => {
   const [n, s] = k.split("-").map(Number)
   return `第${int2cn(n)}条${s ? `之${int2cn(s)}` : ""}`
@@ -36,10 +40,7 @@ export function VersionsTab({ items, summary: s }: { items: VersionMoved[]; summ
   const docs = new Map<string, VersionMoved[]>()
   for (const m of items) docs.set(m.id, [...(docs.get(m.id) ?? []), m])
   const ok = s.ok
-  const okCompared = ["same", "cosmetic", "revised", "moved", "moved_revised", "replaced", "range"].reduce(
-    (k, x) => k + (ok[x] ?? 0),
-    0,
-  )
+  const okCompared = comparedCount(s)
   const okNewer = okCompared + (ok.no_old ?? 0) + (ok.published_before ?? 0)
   return (
     <div className="space-y-10">

@@ -1150,7 +1150,7 @@ def gen_corpus(docs, repealed_laws: list[dict]) -> dict:
         anomalies += [(e, where, what, "") for where, what in off.layout_fixes]
         for where, t in segs:
             for m in MISSING_TIAO.finditer(t):
-                anomalies.append((e, where, "条号后漏了\"条\"字", t[max(0, m.start() - 20): m.end() + 20]))
+                anomalies.append((e, where, "条号后漏了“条”字", t[max(0, m.start() - 20): m.end() + 20]))
                 row["anomalies"] += 1
         d = Doc(off.books[0])
         lean_refs[e.bbbs] = (d, None)

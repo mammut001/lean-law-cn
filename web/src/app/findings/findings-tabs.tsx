@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import type { BriefArticle, Citation, RepealedLaw } from "@/lib/types"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -37,6 +37,8 @@ const subscribeHash = (cb: () => void) => {
   return () => window.removeEventListener("hashchange", cb)
 }
 
+const noopSubscribe = () => () => {}
+
 const short = (t: string) => t.replace("中华人民共和国", "")
 
 export function FindingsTabs({
@@ -69,6 +71,12 @@ export function FindingsTabs({
   const citing = citations.filter((c) => !c.repealClause && !c.amending)
   // 网址里的 #cross 之类直接打开对应的标签
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "")
+  // 水合那一刻 hydrated 为 false，页面还显示服务端渲染的第一个标签。网址带 #标签 时，页面里的小脚本先把标签区藏起来，
+  // 等客户端读到 hash、切到对的标签后再显示，免得先闪一下第一个标签
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false)
+  useEffect(() => {
+    if (hydrated) document.documentElement.removeAttribute("data-pending-tab")
+  }, [hydrated])
   const [picked, setPicked] = useState<string | null>(null)
   const tab = picked ?? (TABS.includes(hash) ? hash : "repealed")
   return (
@@ -79,6 +87,7 @@ export function FindingsTabs({
         history.replaceState(null, "", `#${v}`)
       }}
       className="mt-8"
+      data-findings-tabs
     >
       <TabsList className="h-auto w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto [&>*]:flex-none">
         <TabsTrigger value="repealed">引用已废止的法律（{new Set(citing.map((c) => c.doc)).size} 份）</TabsTrigger>
@@ -97,7 +106,7 @@ export function FindingsTabs({
       </TabsContent>
 
       <TabsContent value="cross" className="pt-6">
-        <CrossTab items={crossMissing} summary={crossSummary} />
+        <CrossTab items={crossMissing} summary={crossSummary} versions={versionSummary} />
       </TabsContent>
 
       <TabsContent value="versions" className="pt-6">

@@ -146,6 +146,11 @@ export function LawBrowser() {
   const groups = useMemo(() => (doc ? runs(doc.articles) : []), [doc])
   const wanted = sp.get("a") ?? START[docId]
   const current = (wanted && byKey.get(wanted)) || doc?.articles[0]
+  // 网址里的 a= 在这份文件里没有：不再悄悄跳回第一条，说明一下
+  const badA = doc && sp.get("a") && !byKey.has(sp.get("a")!) ? sp.get("a") : null
+  // 输入的是条号，但这份文件里没有这一条
+  const typedKey = doc ? parseQuery(query) : null
+  const noSuchArticle = doc && typedKey !== null && !byKey.has(typedKey)
   const groupIdx = groups.findIndex((g) => current && g.includes(current))
   const searchHits = useMemo(() => {
     const q = query.trim()
@@ -195,6 +200,16 @@ export function LawBrowser() {
           </form>
         )}
       </div>
+      {noSuchArticle && doc && (
+        <p role="status" className="text-sm text-zhu-2">
+          没有这一条：这份文件{doc.articles.length ? `只有第一条到第${int2cn(doc.articles[doc.articles.length - 1].n)}条` : "不分条"}，没有“{query.trim()}”。
+        </p>
+      )}
+      {badA && (
+        <p role="status" className="text-sm text-zhu-2">
+          网址里的条号“{badA}”在这份文件里没有，先显示的是{current ? current.label : "开头"}。
+        </p>
+      )}
 
       {loaded === "missing" ? (
         <p className="text-ink-2">没有编号为 {docId} 的文件。用上面的框按标题找一份。</p>
@@ -251,7 +266,9 @@ export function LawBrowser() {
                 {!searchHits && groupIdx === 0 && doc.preamble.length > 0 && <Plain lines={doc.preamble} tables={doc.tables} />}
                 <p className="text-sm text-ink-3">
                   {searchHits
-                    ? `含“${query.trim()}”的条文：${searchHits.length === 60 ? "前 60 条" : `${searchHits.length} 条`}`
+                    ? searchHits.length === 0
+                      ? `没有找到含“${query.trim()}”的条文`
+                      : `含“${query.trim()}”的条文：${searchHits.length === 60 ? "前 60 条" : `${searchHits.length} 条`}`
                     : groups[groupIdx]
                       ? runTitle(groups[groupIdx])
                       : ""}
