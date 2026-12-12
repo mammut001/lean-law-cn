@@ -128,9 +128,9 @@
     "reference_fault_documents": 1,
     "structure_faults": 1,
     "text_anomalies": {
-      "条号后漏了\"条\"字": 1,
+      "条号后漏了“条”字": 1,
       "条号后面没有空格，生成时补上": 28,
-      "空格在\"条\"字前面（\"第N　条\"），生成时改正": 2
+      "空格在“条”字前面（“第N　条”），生成时改正": 2
     },
     "unextracted": 65,
     "repealed_laws": 30,

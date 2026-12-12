@@ -1,3 +1,5 @@
+// 部署地址：robots.txt、sitemap.xml 里的绝对网址用它
+export const SITE_URL = "https://lean-law-cn.vercel.app"
 export const REPO = "https://github.com/mammut001/lean-law-cn"
 // 网站上"看源文件"的链接指向的分支
 export const BRANCH = "main"

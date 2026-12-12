@@ -186,3 +186,7 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* /findings#标签：水合前先藏起标签区，避免闪一下第一个标签 */
+html[data-pending-tab] [data-findings-tabs] {
+  visibility: hidden;
+}

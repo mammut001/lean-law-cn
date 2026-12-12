@@ -11,9 +11,13 @@ import { FindingsTabs } from "./findings-tabs"
 
 export const metadata: Metadata = { title: "发现" }
 
+// 网址带 #标签 时，在第一次绘制前先藏起标签区（样式在 globals.css），由 FindingsTabs 水合后恢复
+const PENDING_TAB = 'if(location.hash.length>1)document.documentElement.setAttribute("data-pending-tab","")'
+
 export default function FindingsPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-5 pt-10 sm:px-8">
+      <script dangerouslySetInnerHTML={{ __html: PENDING_TAB }} />
       <h1 className="font-serif text-[2rem] font-bold text-ink">发现</h1>
       <p className="mt-2 max-w-[42rem] text-ink-2">
         全语料检查标出的全部问题，逐条列出。每一条注明是 Lean 证明的、程序发现的，还是人工判断的。

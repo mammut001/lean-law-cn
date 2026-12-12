@@ -222,7 +222,7 @@ def read_lines(lines: list[str], tables: list[list[list[str]]], name: str, title
         m = ART_SPLIT.match(line)
         if m and cn2int(m.group(1)) == last + 1:
             body[k] = f"第{m.group(1)}条\u3000" + line[m.end():]
-            fixes.append((f"第{m.group(1)}条", "空格在\"条\"字前面（\"第N　条\"），生成时改正"))
+            fixes.append((f"第{m.group(1)}条", "空格在“条”字前面（“第N　条”），生成时改正"))
             last += 1
     appendix: list[str] = []
     for k, line in enumerate(body):

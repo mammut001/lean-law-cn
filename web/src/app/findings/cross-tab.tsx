@@ -3,6 +3,7 @@ import { describeT } from "@/components/article-text"
 import { Seal } from "@/components/seal"
 import { fmt, int2cn } from "@/lib/site"
 import type { Target } from "@/lib/types"
+import { comparedCount, type VersionSummary } from "./versions-tab"
 
 export type CrossMissing = {
   id: string
@@ -57,10 +58,11 @@ function why(m: CrossMissing): string {
   return `现行文本${art}只有${c(withItems[0])}项`
 }
 
-export function CrossTab({ items, summary: s }: { items: CrossMissing[]; summary: CrossSummary }) {
+export function CrossTab({ items, summary: s, versions: v }: { items: CrossMissing[]; summary: CrossSummary; versions: VersionSummary }) {
   const docs = new Map<string, CrossMissing[]>()
   for (const m of items) docs.set(m.id, [...(docs.get(m.id) ?? []), m])
   const checked = s.ok + s.missing
+  const compared = comparedCount(v)
   return (
     <div className="space-y-10">
       <div className="max-w-[46rem] space-y-3 text-[0.9375rem] leading-[1.85] text-ink-2">
@@ -74,8 +76,11 @@ export function CrossTab({ items, summary: s }: { items: CrossMissing[]; summary
           后来被引法律修订、条文重排，引用方没有跟着改。另外 {s.missing - s.missing_cited_newer} 处，引用方公布时被引法律的现行版本已经施行。
         </p>
         <p>
-          找得到的 {fmt(s.ok)} 处里，也有 {fmt(s.ok_cited_newer)} 处的被引法律是后来才修订的。条号还在，说的可能已经不是原来那一条；
-          要判断，得拿引用方公布时的旧版本逐条对照，这一步还没做。
+          找得到的 {fmt(s.ok)} 处里，也有 {fmt(s.ok_cited_newer)} 处的被引法律是后来才修订的。条号还在，说的可能已经不是原来那一条，
+          所以拿引用方公布时施行的旧版本逐条对照过：能对照的 {fmt(compared)} 处里，{v.ok.moved} 处当时引的那一条，原文一字不差挪到了别的条号
+          （Lean 证明），{v.ok.moved_revised} 处改写后最像另一条，{v.ok.replaced} 处同一个条号已经是别的内容。
+          其余 {fmt(s.ok_cited_newer - compared)} 处没法对照：旧版本找不到，或者现行版本在引用方公布时已经公布、只是还没施行。
+          结果在“引用的条挪了”那一栏。
         </p>
         <p className="text-ink-3">
           没法查的：引的是已废止的法律 {s.repealed} 处，数据库现行文件里没有这个名字 {s.not_in_db} 处（条约、部门规章、旧的试行法等），
